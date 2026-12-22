@@ -38,7 +38,7 @@ jobs:
         run: |
           if [ -n "$KS_B64" ]; then
             printf %s "$KS_B64" | tr -d ' \n\r\t"' | base64 -d > "$RUNNER_TEMP/release.jks" || { echo "::error::ANDROID_KEYSTORE_B64 is not a complete base64 text. Delete the secret and paste the whole content of aif-release.jks.b64.txt again."; exit 1; }
-            echo "Diagnostics: keystore file bytes=$(stat -c %s "$RUNNER_TEMP/release.jks") (expected 2628), password length=${#KS_PASS} (expected 20)"
+            echo "Fingerprints: key=$(sha256sum "$RUNNER_TEMP/release.jks" | head -c 8) password=$(printf %s "$KS_PASS" | sha256sum | head -c 6)"
             keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" >/dev/null 2>&1 || { echo "::error::The keystore opened but the password does not match, or the file is incomplete."; exit 1; }
             echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
