@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APP IT FIRE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14120f">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="APP IT FIRE is a mobile-first forestry fire operations companion. It has a daily fire briefing with FDI rating, daily readiness checklist, ETA, water duration and response time calculators, and a WhatsApp fire report parser that drafts an incident record. Dark ember theme, works like a small field app.">
+<style>
+:root{--bg:#14120f;--card:#1f1b16;--line:#3a332a;--tx:#f1ebe2;--mu:#a69b8c;--ac:#ff7a1a;--ok:#4cc38a;--warn:#f2c14e;--bad:#ef5b4a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:18px 16px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.brand{display:flex;align-items:baseline;gap:8px}
+.brand b{font-size:20px;letter-spacing:.06em}.brand b i{color:var(--ac);font-style:normal}
+.sub{color:var(--mu);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.org{background:transparent;border:0;border-bottom:1px dashed var(--line);color:var(--mu);font-size:12px;width:100%;padding:2px 0;margin-top:4px}
+main{max-width:680px;margin:0 auto;padding:14px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin:0 0 10px;font-weight:600}
+h3{margin:0 0 6px;font-size:17px}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;background:#120f0c;border:1px solid var(--line);color:var(--tx);border-radius:9px;padding:10px;font:inherit}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:1px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+button{background:var(--ac);color:#1a0d00;border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fdi{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px;border-radius:12px;background:#120f0c;border:1px solid var(--line)}
+.dot{width:46px;height:46px;border-radius:50%;flex:none;border:3px solid #0006}
+.big{font-size:26px;font-weight:700}
+.res{margin-top:10px;padding:10px 12px;background:#120f0c;border-radius:10px;border-left:3px solid var(--ac)}
+.res div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.res span:first-child{color:var(--mu)}
+.chk{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.chk:last-child{border:0}.chk input{width:24px;height:24px;flex:none;accent-color:var(--ok)}
+.bar{height:8px;background:#120f0c;border-radius:6px;overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;background:var(--ok);width:0}
+.note{font-size:12px;color:var(--mu);margin-top:8px}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mu)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.wip{color:var(--warn);border-color:var(--warn)}
+pre{white-space:pre-wrap;background:#120f0c;border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:10px 0 0}
+details{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card)}
+summary{padding:13px 14px;font-weight:600;cursor:pointer}details>div{padding:0 14px 14px}
+.inc{border-top:1px solid var(--line);padding:10px 0}.inc small{color:var(--mu)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0f0d0aee;border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:9}
+nav button{flex:1;background:transparent;color:var(--mu);font-size:12px;padding:8px 2px;font-weight:600;border-radius:8px}
+nav button.on{color:var(--ac);background:#ff7a1a1f}
+nav button span{display:block;font-size:19px;line-height:1.1}nav button{font-size:11px}.opt{display:block;width:100%;text-align:left;margin-top:8px;background:#120f0c;color:var(--tx);border:1px solid var(--line);font-weight:500}.opt.right{border-color:var(--ok);background:#4cc38a22}.opt.wrong{border-color:var(--bad);background:#ef5b4a22}.lesson ul{margin:0 0 6px;padding-left:20px}.lesson li{margin:4px 0}.src{font-size:11px;color:var(--mu)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--tx);color:#111;padding:8px 14px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.on{opacity:1}
+
+.srch{width:100%;margin-top:8px}
+#sr{display:none;margin-top:6px;max-height:50vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+#sr button{display:block;width:100%;text-align:left;background:transparent;color:var(--tx);border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:500;padding:10px}
+#sr small{display:block;color:var(--mu);font-weight:400}
+table.fc{width:100%;border-collapse:collapse;font-size:13px}table.fc td,table.fc th{padding:3px 2px;text-align:left}table.fc input{padding:6px 4px;font-size:14px}
+.lv{border-left:4px solid var(--ac);padding-left:10px}
+.late{color:var(--bad);font-weight:700}
+.tipbox{font-size:16px;line-height:1.5}
+
+.orgrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}.orgrow input,.orgrow select{padding:6px 8px;font-size:13px}
+.abtn{display:inline-block;background:#25a244;color:#fff;border-radius:10px;padding:11px 14px;font-weight:700;text-decoration:none}
+nav{overflow-x:auto}nav button{flex:1 0 54px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}.cal b{font-size:11px;color:var(--mu);text-align:center}
+.cd{min-height:50px;padding:3px 2px;border-radius:8px;background:#120f0c;color:var(--tx);border:2px solid var(--line);font-size:11px;font-weight:500;line-height:1.15}
+.cd.sel{outline:2px solid var(--tx)}.cd.tod{box-shadow:0 0 0 2px var(--ac) inset}.cd span{display:block}.cd .n{font-size:13px;font-weight:700}
+.late2{border-left:3px solid var(--bad);padding-left:8px}.ok2{border-left:3px solid var(--ok);padding-left:8px}
+.sel2{width:auto;display:inline-block;padding:6px}
+h4{margin:14px 0 4px;font-size:13px;color:var(--ac)}
+.tkpill{margin:2px 4px 2px 0}
+.rtsum{list-style:none}.rtsum::-webkit-details-marker{display:none}
+.ill{background:#120f0c;border:1px solid var(--line);border-radius:10px;margin:8px 0;overflow:hidden}.ill svg{display:block;width:100%;height:auto}.opt.picked{border-color:var(--ac)}
+canvas#simc{width:100%;max-width:360px;display:block;margin:8px auto;border:1px solid var(--line);border-radius:8px;touch-action:pan-y;image-rendering:auto;background:#0f0d0a}
+.simwrap{position:relative;max-width:360px;margin:8px auto}.simwrap canvas#simc{margin:0}
+.windbadge{position:absolute;left:6px;top:6px;display:flex;align-items:center;gap:8px;background:#120f0ccc;border:1px solid var(--line);border-radius:12px;padding:5px 10px 5px 6px;pointer-events:none;font-size:12px;line-height:1.2}
+.windbadge svg{width:38px;height:38px;flex:none}.windbadge b{display:block;font-size:13px;color:var(--fl,#f2c14e)}.windbadge small{color:var(--mu)}
+.windbadge .ar{transform-origin:20px 20px;transition:transform .3s}
+input[type=range]{padding:0}.inl{display:flex;align-items:center;gap:8px;margin:6px 0}.inl input[type=checkbox]{width:22px;height:22px}
+</style>
+
+<header>
+  <div class="brand"><b>APP IT <i>FIRE</i></b><span class="sub">Forestry fire operations</span></div>
+  <div class="orgrow"><input id="co" aria-label="Company" placeholder="Company"><input id="area" aria-label="Area" placeholder="Area"><select id="farm" aria-label="Farm"><option>Dkp</option><option>MCB</option><option>Dkp + MCB</option></select></div>
+  <input class="srch" id="q" type="search" aria-label="Quick topic search" placeholder="Quick topic search: spotting, anchor point, LACES...">
+  <div id="sr"></div>
+</header>
+
+<main>
+<!-- TODAY -->
+<section id="s-today" class="on">
+  <div class="card">
+    <h2>Weather</h2>
+    <div class="g2"><div><label for="wx-place">Place</label><select id="wx-place"><option>Sabie</option><option selected>Graskop</option><option>Hazyview</option><option>Lydenburg</option><option>Nelspruit</option><option>Pilgrims Rest</option><option>Bushbuckridge</option></select></div><div style="align-self:end"><button id="wx-go" style="width:100%">Get weather</button></div></div>
+    <div id="wx-cur"></div><div id="wx-msg" class="note"></div>
+    <details id="wx-man"><summary>Enter weather by hand</summary><div>
+     <p class="note" style="margin:0 0 6px">Use this when the app cannot load the weather. Take the figures from SAWS, Windy, your weather station or the forecast you were sent. Today only.</p>
+     <div class="g2"><div><label for="wm-t">Max temperature °C</label><input id="wm-t" type="number" inputmode="decimal" placeholder="32"></div><div><label for="wm-rh">Min humidity %</label><input id="wm-rh" type="number" inputmode="decimal" placeholder="25"></div>
+     <div><label for="wm-w">Wind km/h</label><input id="wm-w" type="number" inputmode="decimal" placeholder="20"></div><div><label for="wm-d">Wind blows from</label><select id="wm-d"><option>N</option><option>NE</option><option>E</option><option>SE</option><option>S</option><option>SW</option><option>W</option><option>NW</option></select></div>
+     <div><label for="wm-r">Rain today mm</label><input id="wm-r" type="number" inputmode="decimal" placeholder="0"></div></div>
+     <div class="row"><button id="wm-go">Use these figures</button></div></div></details>
+    <div id="wx-days"></div>
+    <div class="row" id="wx-act" hidden><button id="wx-use">Use today in daily status</button><button class="ghost" id="wx-fc">Fill FDI forecast</button></div>
+    <p class="note">Model forecast from Open-Meteo for the place, not a station reading. Needs signal. The arrow shows where the wind blows toward. Check against SAWS or your own station before you rely on it. The FDI is calculated from each day's max temperature, min humidity and max wind plus your rain log, so it is an estimate. An official FDI typed in or a saved reading overrides it.</p>
+  </div>
+  <div class="card">
+    <h2>Daily fire status · <span id="today-date"></span></h2>
+    <div class="g2">
+      <div><label for="tmax">Max temperature °C</label><input id="tmax" type="number" inputmode="decimal" placeholder="29"></div>
+      <div><label for="rh">Min humidity %</label><input id="rh" type="number" inputmode="decimal" placeholder="25"></div>
+      <div><label for="wind">Wind km/h</label><input id="wind" type="number" inputmode="decimal" placeholder="20"></div>
+      <div><label for="rain">Rain forecast mm</label><input id="rain" type="number" inputmode="decimal" placeholder="0"></div>
+    </div>
+    <label for="fdi">Fire Danger Index (0–100)</label>
+    <input id="fdi" type="number" inputmode="decimal" min="0" max="100" placeholder="Leave blank to use the FDI calculated from the weather">
+    <div class="fdi"><div class="dot" id="fdi-dot" style="background:#3a332a"></div><div><div class="big" id="fdi-band">No FDI entered</div><div class="note" id="fdi-act" style="margin:0">Enter the FDI to see the rating band.</div></div></div>
+    <div class="res lv" id="today-alert"></div>
+    <p class="note">Weather figures are typed in for now. Live forecasts per region (Lowveld and Highveld separately) and the official FDI formula plug in later.</p>
+  </div>
+  <div class="card">
+    <h2>Readiness at a glance</h2>
+    <div id="glance"></div>
+    <div class="row"><button data-go="checks">Open daily checks</button></div>
+  </div>
+  <div class="card">
+    <h2>Tip of the day</h2>
+    <div class="tipbox" id="tip"></div>
+    <div class="row"><button class="ghost" id="tip-n">Another tip</button></div>
+  </div>
+  <div class="card" id="tk-today" hidden><h2>Units on the move</h2><div id="tk-today-b"></div><div class="row"><button data-go="checks">Open tracker</button></div></div>
+  <div class="card"><h2>Reminders <span id="rem-n" class="pill"></span></h2><div id="rem"></div><p class="note">Reminders show while the app is open. They do not ring your phone when the app is closed.</p></div>
+  <div class="card" id="myday" hidden><h2>My day</h2><div id="myday-b"></div></div>
+  <div class="card">
+    <h2>Daily report</h2>
+    <pre id="brief"></pre>
+    <div class="row"><button id="copy-brief">Copy for WhatsApp</button><a class="abtn" id="wa-send" target="_blank" rel="noopener" href="#">Send via WhatsApp</a></div>
+  </div>
+</section>
+
+<!-- FDI -->
+<section id="s-fdi">
+  <div class="card">
+    <h2>Log a reading · own FDI</h2>
+    <div class="g2">
+      <div><label for="lg-t">Temperature °C</label><input id="lg-t" type="number" inputmode="decimal"></div>
+      <div><label for="lg-rh">Humidity %</label><input id="lg-rh" type="number" inputmode="decimal"></div>
+      <div><label for="lg-w">Wind km/h</label><input id="lg-w" type="number" inputmode="decimal"></div>
+      <div><label for="lg-rmm">Last rain mm (blank = use rain log)</label><input id="lg-rmm" type="number" inputmode="decimal"></div>
+      <div><label for="lg-dr">Days since it fell (1 = last 24 h)</label><input id="lg-dr" type="number" inputmode="numeric"></div>
+    </div>
+    <label for="lg-off">Official FDI (optional: from SAWS or your nomogram)</label>
+    <input id="lg-off" type="number" inputmode="decimal" min="0" max="100">
+    <label for="lg-note">Note</label><input id="lg-note" placeholder="e.g. Hot east wind, smoke seen at Sabie ridge">
+    <div class="res" id="lg-r"></div>
+    <p class="note"><b>Calculated FDI</b> = (Burning Index + wind correction) × rainfall correction factor. The wind and rainfall corrections come from the published chart tables. The Burning Index uses a published formula that approximates the temperature and humidity nomogram, so it can differ by a few points from the printed chart or SAWS. Always check against the official FDI and log both.</p>
+    <div class="row"><button id="lg-save">Save reading</button></div>
+  </div>
+  <div class="card">
+    <h2>Danger ratings chart</h2>
+    <div id="rt-chart"></div>
+    <p class="note">Tap a rating to see the actions.</p>
+  </div>
+  <div class="card">
+    <h2>Alert level</h2>
+    <div id="al-body"></div>
+  </div>
+  <div class="card">
+    <h2>Forecast vs current</h2>
+    <p class="note" style="margin:0 0 8px">Type in the forecast for the next days. This page cannot download forecasts itself. Leave the official FDI blank to use the calculated FDI.</p>
+    <table class="fc"><thead><tr><th>Day</th><th>Max °C</th><th>RH %</th><th>Wind</th><th>Official FDI</th></tr></thead><tbody id="fc-body"></tbody></table>
+    <div class="res" id="fc-r"></div>
+  </div>
+  <div class="card">
+    <h2>Today's record</h2>
+    <div id="chart"></div>
+    <div id="lg-list"></div>
+    <div class="row"><button class="ghost" id="lg-copy">Copy all readings</button></div>
+  </div>
+  <div class="card">
+    <h2>Daily rain</h2>
+    <div class="g3"><div><label for="rn-date">Date</label><input id="rn-date" type="date"></div><div><label for="rn-mm">Rain mm</label><input id="rn-mm" type="number" inputmode="decimal" min="0"></div><div style="align-self:end"><button id="rn-save" style="width:100%">Save</button></div></div>
+    <div class="res" id="rn-r"></div>
+  </div>
+  <div class="card">
+    <h2>FDI calendar</h2>
+    <div class="row" style="margin:0;justify-content:space-between;align-items:center"><button class="ghost" id="cal-prev" aria-label="Previous month">‹</button><b id="cal-title"></b><button class="ghost" id="cal-next" aria-label="Next month">›</button></div>
+    <div id="cal-grid"></div>
+    <p class="note">Fill colour is the day's highest FDI reading. Border is the forecast band. 💧 rain, 🔥 fire.</p>
+    <div id="cal-day" class="res"></div>
+  </div>
+  <div class="card">
+    <h2>Forecast vs actual history</h2>
+    <div id="fh-chart"></div>
+    <div class="res" id="fh-r"></div>
+  </div>
+</section>
+
+<!-- CHECKS -->
+<section id="s-checks">
+  <div class="card">
+    <h2>Daily readiness checks</h2>
+    <div class="bar"><i id="chk-bar"></i></div>
+    <div class="note" id="chk-count"></div>
+    <div id="chk-list"></div>
+    <div class="row"><button class="ghost" id="chk-reset">Reset today</button></div>
+  </div>
+  <div class="card">
+    <h2>Fleet and crew availability</h2>
+    <div class="g2">
+      <div><label for="veh-a">Vehicles ready</label><input id="veh-a" type="number" inputmode="numeric" min="0"></div>
+      <div><label for="veh-t">Vehicles total</label><input id="veh-t" type="number" inputmode="numeric" min="0"></div>
+      <div><label for="crew-a">Firefighters available</label><input id="crew-a" type="number" inputmode="numeric" min="0"></div>
+      <div><label for="crew-t">Firefighters total</label><input id="crew-t" type="number" inputmode="numeric" min="0"></div>
+    </div>
+    <label for="notes">Notes (restrictions, breakdowns, leave)</label><textarea id="notes" style="min-height:70px"></textarea>
+  </div>
+  <div class="card">
+    <h2>Risk-based readiness</h2>
+    <div id="rs-risk"></div>
+    <div class="g2"><div><label for="min-p">Min people ready at Level 3+</label><input id="min-p" type="number" inputmode="numeric" min="0" value="10"></div><div><label for="min-t">Min tankers/vehicles ready at Level 3+</label><input id="min-t" type="number" inputmode="numeric" min="0" value="2"></div></div>
+  </div>
+  <div class="card">
+    <h2>Position and progress tracker</h2>
+    <div class="g2">
+      <div><label for="tk-unit">Unit or person</label><input id="tk-unit" list="tk-list-dl" placeholder="KYK"></div>
+      <div><label for="tk-status">Status</label><select id="tk-status"><option>At standby quarters</option><option>Enroute</option><option>In position</option><option>Delayed</option><option>Returning</option></select></div>
+      <div><label for="tk-from">From</label><input id="tk-from" placeholder="Standby quarters"></div>
+      <div><label for="tk-to">To</label><input id="tk-to" placeholder="Code Red point"></div>
+      <div><label for="tk-left">Left at</label><input id="tk-left" type="time"></div>
+      <div><label for="tk-eta">Expected in position</label><input id="tk-eta" type="time"></div>
+    </div>
+    <label for="tk-checks">Check how far at (times, comma separated)</label><input id="tk-checks" placeholder="12:20, 12:40">
+    <datalist id="tk-list-dl"></datalist>
+    <div class="row"><button id="tk-save">Save</button><button class="ghost" id="tk-ex">Fill example</button></div>
+    <p class="note">Saving a name that is already tracked updates it. A check time is cleared when the unit checks in within 10 minutes before it or any time after it. Uncleared checks and late arrivals show under Reminders on Today. Reminders show while the app is open and positions are only as current as the last check-in, so keep using radio contact.</p>
+    <div id="tk-list"></div>
+  </div>
+  <div class="card">
+    <h2>People and equipment: who and what is where</h2>
+    <div class="g2">
+      <div><label for="rs-kind">Type</label><select id="rs-kind"><option>Person</option><option>Crew</option><option>Vehicle</option><option>Tanker</option><option>Equipment</option></select></div>
+      <div><label for="rs-name">Name / registration</label><input id="rs-name"></div>
+      <div><label for="rs-team">Team</label><input id="rs-team"></div>
+      <div><label for="rs-qty">People in crew</label><input id="rs-qty" type="number" inputmode="numeric" min="1" value="1"></div>
+      <div><label for="rs-status">Status</label><select id="rs-status"><option>Available</option><option>Standby</option><option>Deployed</option><option>Unavailable</option></select></div>
+      <div><label for="rs-until">Unavailable until</label><input id="rs-until" type="date"></div>
+    </div>
+    <label for="rs-reason">Reason if unavailable</label><input id="rs-reason" placeholder="Leave, breakdown, service...">
+    <label for="rs-alloc">Allocated to (task)</label><input id="rs-alloc" placeholder="e.g. Firebreak Comp 12, Fire standby">
+    <label for="rs-place">Location (compartment, block, base)</label><input id="rs-place">
+    <label for="rs-gps">GPS (optional)</label><input id="rs-gps" placeholder="-25.0942, 30.7801">
+    <div class="row"><button id="rs-save">Save</button></div>
+    <p class="note">Saving an existing name updates it. Everything is typed in, so it is only as current as the last update. This is not live tracking and does not replace radio contact or Code Red.</p>
+    <div id="rs-sum" class="row"></div>
+    <label for="rs-view">View</label>
+    <select id="rs-view"><option value="all">All</option><option value="who">Who is where</option><option value="what">What is where</option><option value="un">Not allocated</option><option value="na">Not available and for how long</option></select>
+    <div id="rs-map"></div>
+    <div id="rs-list"></div>
+  </div>
+</section>
+
+<!-- TOOLS -->
+<section id="s-tools">
+  <details open><summary>ETA to a fire</summary><div>
+    <div class="g2">
+      <div><label for="eta-d">Distance by road km</label><input id="eta-d" type="number" inputmode="decimal" placeholder="12.5"></div>
+      <div><label for="eta-v">Vehicle</label><select id="eta-v"><option value="50">Bakkie on tar / gravel (50)</option><option value="30">Bakkie on forestry road (30)</option><option value="25">Fire tanker (25)</option><option value="15">4x4 on firebreak / rough (15)</option><option value="0">Custom speed</option></select></div>
+    </div>
+    <label for="eta-s">Average speed km/h</label><input id="eta-s" type="number" inputmode="decimal" placeholder="30">
+    <label for="eta-t">Departure time</label><input id="eta-t" type="time">
+    <div class="res" id="eta-r"></div>
+    <p class="note">No road distance? Fill in both GPS positions (decimal degrees) for a straight-line estimate, then apply a road factor.</p>
+    <div class="g2">
+      <div><label for="p1">Vehicle position</label><input id="p1" placeholder="-25.0942, 30.7801"></div>
+      <div><label for="p2">Fire position</label><input id="p2" placeholder="-25.0711, 30.8120"></div>
+    </div>
+    <label for="rf">Road factor (road ÷ straight line)</label><input id="rf" type="number" step="0.1" value="1.4">
+    <div class="res" id="dist-r"></div>
+    <div class="row"><button class="ghost" id="use-dist">Use this distance in ETA</button></div>
+    <p class="note">This is an estimate. Check road access, gates and closures, and report the actual arrival time.</p>
+  </div></details>
+
+  <details><summary>Tanker water duration</summary><div>
+    <div class="g2">
+      <div><label for="w-cap">Tank capacity L</label><input id="w-cap" type="number" inputmode="decimal" value="2000"></div>
+      <div><label for="w-flow">Pump flow L/min</label><input id="w-flow" type="number" inputmode="decimal" value="100"></div>
+      <div><label for="w-duty">Pump running % of time</label><input id="w-duty" type="number" inputmode="decimal" value="100" min="1" max="100"></div>
+      <div><label for="w-res">Reserve kept L</label><input id="w-res" type="number" inputmode="decimal" value="0"></div>
+    </div>
+    <label for="w-need">Total water needed for the operation L (optional)</label><input id="w-need" type="number" inputmode="decimal" placeholder="e.g. 7000">
+    <label for="w-used">Water already used L (optional)</label><input id="w-used" type="number" inputmode="decimal" placeholder="0">
+    <div class="res" id="w-r"></div>
+  </div></details>
+
+  <details><summary>Response time</summary><div>
+    <div class="g2">
+      <div><label for="rt-a">Fire reported</label><input id="rt-a" type="time"></div>
+      <div><label for="rt-b">First crew arrived</label><input id="rt-b" type="time"></div>
+    </div>
+    <div class="res" id="rt-r"></div>
+  </div></details>
+
+  <details><summary>Fire area (approximate)</summary><div>
+    <div class="g2">
+      <div><label for="fa-l">Length m</label><input id="fa-l" type="number" inputmode="decimal"></div>
+      <div><label for="fa-w">Width m</label><input id="fa-w" type="number" inputmode="decimal"></div>
+    </div>
+    <div class="res" id="fa-r"></div>
+    <p class="note">Treats the burnt area as an ellipse. Use the mapped perimeter for official figures.</p>
+  </div></details>
+</section>
+
+<!-- REPORTS -->
+<section id="s-reports">
+  <div class="card">
+    <h2>WhatsApp fire and rain reports</h2>
+    <label for="wa">Paste one message or a whole exported chat</label>
+    <textarea id="wa" placeholder="Fire reported near Sabie compartment 42. Smoke visible from the western boundary. Team dispatched. -25.0942, 30.7801"></textarea>
+    <div class="row"><button id="wa-go">Extract draft record</button><button class="ghost" id="wa-ex">Use example</button></div>
+  </div>
+  <div class="card" id="draft" hidden>
+    <h2>Draft incident · verify before saving</h2>
+    <div class="g2">
+      <div><label for="d-loc">Location</label><input id="d-loc"></div>
+      <div><label for="d-comp">Compartment</label><input id="d-comp"></div>
+      <div><label for="d-stat">Fire status</label><select id="d-stat"><option>Reported</option><option>Team dispatched</option><option>On scene</option><option>Contained</option><option>Controlled</option><option>Mop-up</option><option>Monitoring</option></select></div>
+      <div><label for="d-dir">Direction</label><input id="d-dir"></div>
+    </div>
+    <label for="d-obs">Observation</label><input id="d-obs">
+    <label for="d-gps">Coordinates</label><input id="d-gps" placeholder="Not found: add manually or attach later">
+    <div class="g2"><div><label for="d-every">Check every (hours)</label><select id="d-every"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>12</option><option>24</option></select></div><div><label for="d-until">Monitor until (target)</label><input id="d-until" type="date"></div></div>
+    <div class="row"><button id="d-save">Save fire</button></div>
+    <p class="note">Extraction is rule-based and can miss things. Check every field against the original message.</p>
+  </div>
+  <div class="card" id="wi-card" hidden><h2>Group messages (<span id="wi-n">0</span>)</h2><p class="note" style="margin:0 0 6px">Read from the WhatsApp groups you chose in More. Nothing is sent back to the group.</p><div id="wi-list"></div><div class="row"><button class="ghost" id="wi-clear">Dismiss all</button></div></div>
+  <div id="wa-multi"></div>
+  <div class="card"><h2>Fires register (<span id="inc-n">0</span>)</h2><div class="row" style="margin:0 0 8px"><button class="ghost" id="fire-new">New fire manually</button></div><p class="note" style="margin:0 0 4px">Each open fire keeps being checked at its monitoring interval until you close it.</p><div id="inc-list"></div></div>
+</section>
+
+<!-- PLAN -->
+<section id="s-plan">
+  <div class="card">
+    <h2>Firebreak preparation</h2>
+    <div class="bar"><i id="fb-bar"></i></div><div class="note" id="fb-sum"></div>
+    <div class="g2">
+      <div><label for="fb-name">Compartment / firebreak</label><input id="fb-name"></div>
+      <div><label for="fb-km">Length km</label><input id="fb-km" type="number" inputmode="decimal"></div>
+      <div><label for="fb-done">Done km</label><input id="fb-done" type="number" inputmode="decimal"></div>
+      <div><label for="fb-due">Target date</label><input id="fb-due" type="date"></div>
+    </div>
+    <label for="fb-every">Inspect every (days)</label><input id="fb-every" type="number" inputmode="numeric" value="14">
+    <div class="row"><button id="fb-save">Save firebreak</button></div>
+    <div id="fb-list"></div>
+  </div>
+  <div class="card">
+    <h2>Tool inventory</h2>
+    <div class="g2">
+      <div><label for="inv-name">Item</label><input id="inv-name" placeholder="Knapsack sprayer"></div>
+      <div><label for="inv-qty">Quantity</label><input id="inv-qty" type="number" inputmode="numeric" value="1"></div>
+      <div><label for="inv-holder">Held by / stored at</label><input id="inv-holder"></div>
+      <div><label for="inv-cond">Condition</label><select id="inv-cond"><option>Good</option><option>Needs repair</option><option>Missing</option></select></div>
+    </div>
+    <div class="row"><button id="inv-save">Save item</button></div>
+    <div id="inv-list"></div>
+  </div>
+  <div class="card">
+    <h2>Fitness and drills programme</h2>
+    <p class="note" style="margin:0">Starter items below are suggestions. Change the intervals to suit your programme.</p>
+    <div id="pg-list"></div>
+    <div class="g3"><div><label for="pg-name">Add item</label><input id="pg-name"></div><div><label for="pg-type">Type</label><select id="pg-type"><option>Drill</option><option>Fitness</option></select></div><div><label for="pg-every">Every (days)</label><input id="pg-every" type="number" inputmode="numeric" value="30"></div></div>
+    <div class="row"><button class="ghost" id="pg-add">Add to programme</button></div>
+  </div>
+  <div class="card">
+    <h2>Log a drill or fitness result</h2>
+    <label for="dl-prog">Programme item</label><select id="dl-prog"></select>
+    <div class="g2"><div><label for="dl-who">Person or team</label><input id="dl-who"></div><div><label for="dl-result">Result (time, score, pass/fail)</label><input id="dl-result"></div></div>
+    <label for="dl-note">Note</label><input id="dl-note">
+    <div class="row"><button id="dl-save">Save result</button></div>
+    <h4>Recent results</h4><div id="dl-list"></div>
+  </div>
+</section>
+
+<!-- ACADEMY -->
+<section id="s-academy">
+  <div class="card">
+    <h2>Fire Academy</h2>
+    <p class="note" style="margin:0 0 8px">Short lessons from your RAP Attack training notes, Chapters 1 and 2, with a knowledge test.</p>
+    <div class="row" style="margin:0"><button data-ac="learn">Lessons</button><button class="ghost" data-ac="test">Test</button><button class="ghost" data-ac="scen">Scenarios</button><button class="ghost" data-ac="sim">Simulate</button><button class="ghost" data-ac="res">Results</button></div>
+  </div>
+  <div id="ac-body"></div>
+</section>
+
+<!-- ROADMAP -->
+<section id="s-more">
+  <div class="card">
+    <h2>My profile</h2>
+    <label for="pf-name">Name</label><input id="pf-name">
+    <label for="pf-role">Role</label><select id="pf-role"><option>Fire boss</option><option>Supervisor</option><option>Crew leader</option><option>Firefighter</option><option>Management</option><option>Other</option></select>
+    <label for="pf-resp">Daily responsibilities (one per line)</label><textarea id="pf-resp" placeholder="Check FDI at 08:00 and 13:00&#10;Confirm crews and tankers&#10;Inspect firebreaks"></textarea>
+    <label for="pf-ctrl">People and equipment in my control</label><textarea id="pf-ctrl" style="min-height:70px" placeholder="Crew A (6), Tanker 1, Tanker 2"></textarea>
+  </div>
+  <div class="card">
+    <h2>My human resources</h2>
+    <p class="note" style="margin:0 0 8px">Add each person with a role and team. Team members and the total are counted below.</p>
+    <div class="g2"><div><label for="hr-name">Name</label><input id="hr-name"></div><div><label for="hr-role">Role</label><input id="hr-role" list="hr-roles" placeholder="Crew leader"></div></div>
+    <label for="hr-team">Team</label><input id="hr-team" list="hr-teams" placeholder="Team A">
+    <datalist id="hr-roles"><option value="Fire boss"><option value="Supervisor"><option value="Crew leader"><option value="Firefighter"><option value="Driver"><option value="Pump operator"><option value="Lookout"></datalist><datalist id="hr-teams"></datalist>
+    <div class="row"><button id="hr-save">Save person</button></div>
+    <div id="hr-sum" class="row"></div>
+    <div id="hr-list"></div>
+  </div>
+  <div class="card" id="an-card">
+    <h2>Android app</h2>
+    <div id="an-body"></div>
+  </div>
+  <div class="card">
+    <h2>Share this app</h2>
+    <p class="note" style="margin:0 0 6px">Everyone who opens the shared link, or installs the Android app, gets updates automatically. Each person keeps their own data on their own phone.</p>
+    <div class="res" id="sh-rows"></div>
+    <div class="row"><button id="sh-wa">Share on WhatsApp</button><button class="ghost" id="sh-copy">Copy links</button></div>
+  </div>
+  <div class="card">
+    <h2>Backup and restore</h2>
+    <p class="note" style="margin:0 0 8px">Data is kept on this device only. Copy a backup to keep it safe or move it to another phone.</p>
+    <textarea id="bk-box" style="min-height:70px" aria-label="Backup text"></textarea>
+    <div class="row"><button id="bk-copy">Copy backup</button><button class="ghost" id="bk-restore">Restore from box</button></div>
+  </div>
+  <div class="card">
+    <h2>Build order</h2>
+    <div id="road"></div>
+    <p class="note">Design principle: lightweight, mobile-first, usable offline, multi-company from day one. Each company keeps separate data, crews, fleets and management access.</p>
+  </div>
+  <div class="card">
+    <h2>Code Red (planned)</h2>
+    <p class="note" style="margin:0">Personnel accountability only: positions, muster-point confirmation, unaccounted-for alerts. It never replaces radio contact, incident command or approved emergency procedures.</p>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-go="today" class="on"><span>🔥</span>Today</button>
+  <button data-go="fdi"><span>🌡️</span>FDI</button>
+  <button data-go="checks"><span>✅</span>Ready</button>
+  <button data-go="reports"><span>💬</span>Fires</button>
+  <button data-go="plan"><span>📋</span>Plan</button>
+  <button data-go="tools"><span>🧮</span>Tools</button>
+  <button data-go="academy"><span>🎓</span>Learn</button>
+  <button data-go="more"><span>🗺️</span>More</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=i=>document.getElementById(i);
+const CHECKS=['Vehicles started, fuelled and tyres checked','Tanker water full, pump started and tested','Pump fuel and spare fuel on board','Hoses, nozzles and couplings complete','Knapsacks, beaters and hand tools loaded','Radios charged and tested','PPE issued: boots, gloves, helmets, fire clothing','First-aid kit and drinking water on board','Crew briefed and count confirmed','Priority firebreaks and access roads checked'];
+const ROAD=[['Weather and FDI','wip'],['Daily readiness checks','ok'],['Fleet and crew registers','wip'],['ETA and water calculators','ok'],['WhatsApp fire reports','wip'],['Code Red tracker',''],['Fire command structure',''],['Training academy and tests','wip'],['Investigations and post-mortems',''],['Management dashboard','']];
+const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let S={f:{},checks:{},inc:[]};
+const KEY='appitfire.v1';
+function load(d){try{const r=d||JSON.parse(localStorage.getItem(KEY)||'null');if(r)S=Object.assign(S,r)}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.claude?.hot?.snapshot?.(()=>S);if(window.AIF&&window.schedSoon)window.schedSoon()}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)}
+function copy(txt){try{navigator.clipboard.writeText(txt).then(()=>toast('Copied'),()=>toast('Copy blocked: select the text'))}catch(e){toast('Copy blocked: select the text')}}
+const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v};
+const fmtMin=m=>{m=Math.round(m);const h=Math.floor(m/60);return h?h+' h '+String(m%60).padStart(2,'0')+' min':m+' min'};
+const row=(a,b)=>`<div><span>${a}</span><span>${b}</span></div>`;
+
+/* nav */
+function go(n){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+n));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===n));scrollTo(0,0);try{history.replaceState(null,'','#'+n)}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+
+/* FDI bands */
+function band(v){if(v<=20)return['Blue · Insignificant','#2196F3','Insignificant danger. Normal readiness.'];if(v<=45)return['Green · Low','#4CAF50','Fires are controllable. Stay alert.'];if(v<=60)return['Yellow · Moderate','#FBC02D','Fires spread quickly. Increase readiness.'];if(v<=75)return['Orange · High','#FF9800','Fires are hard to control. Full readiness, extra lookouts.'];return['Red · Extreme','#F44336','Extreme behaviour. Maximum readiness; follow your fire danger protocol.']}
+function renderFdi(){const c=curFdi(),v=c?c.v:null;if(v===null||v<0||v>100){$('fdi-band').textContent='No FDI entered';$('fdi-act').textContent='Enter the FDI to see the rating band.';$('fdi-dot').style.background='#3a332a';return}
+const b=band(v);$('fdi-band').textContent=Math.round(v)+' · '+b[0]+(c.auto?' (auto from weather)':c.src==='own'?' (calculated)':'');$('fdi-act').textContent=b[2];$('fdi-dot').style.background=b[1]}
+
+/* checks */
+function renderChecks(){const k=todayKey();const c=S.checks[k]||{};$('chk-list').innerHTML='';
+CHECKS.forEach((t,i)=>{const l=document.createElement('label');l.className='chk';l.style.cssText='margin:0;font-size:15px;color:var(--tx)';const x=document.createElement('input');x.type='checkbox';x.checked=!!c[i];x.id='chk'+i;x.onchange=()=>{S.checks[k]=S.checks[k]||{};S.checks[k][i]=x.checked;save();renderChecks();renderToday()};const s=document.createElement('span');s.textContent=t;l.append(x,s);$('chk-list').append(l)});
+const n=CHECKS.filter((_,i)=>c[i]).length;$('chk-bar').style.width=(100*n/CHECKS.length)+'%';$('chk-count').textContent=n+' of '+CHECKS.length+' complete today'}
+const doneCount=()=>{const c=S.checks[todayKey()]||{};return CHECKS.filter((_,i)=>c[i]).length};
+
+/* today */
+function renderToday(){
+const d=new Date();$('today-date').textContent=d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const n=doneCount();const va=num('veh-a'),vt=num('veh-t'),ca=num('crew-a'),ct=num('crew-t');
+const st=(a,t)=>a===null||t===null?'<span class="pill">Awaiting</span>':`<span class="pill ${a>=t?'ok':'wip'}">${a} of ${t}</span>`;
+$('glance').innerHTML=`<div class="row" style="margin:0 0 8px;justify-content:space-between"><span>Daily checks</span><span class="pill ${n===CHECKS.length?'ok':'wip'}">${n} of ${CHECKS.length}</span></div><div class="row" style="margin:0 0 8px;justify-content:space-between"><span>Vehicles ready</span>${st(va,vt)}</div><div class="row" style="margin:0;justify-content:space-between"><span>Crew available</span>${st(ca,ct)}</div>`;
+const R=reminders();$('rem-n').textContent=R.length;$('rem').innerHTML=R.length?R.map(r=>'<div class="'+(r.late?'late2':'ok2')+'" style="margin:6px 0">'+esc(r.t)+'</div>').join(''):'<p class="note" style="margin:0">Nothing due right now.</p>';
+const p=(S.f['pf-name']||'')+(S.f['pf-role']?' · '+S.f['pf-role']:'');const md=$('myday');md.hidden=!(S.f['pf-name']||S.f['pf-resp']||S.f['pf-ctrl']);
+if(!md.hidden){$('myday-b').innerHTML='<b>'+esc(p)+'</b>'+(S.f['pf-resp']?'<h4>Daily responsibilities</h4><ul style="margin:0;padding-left:20px">'+S.f['pf-resp'].split('\n').filter(x=>x.trim()).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(S.f['pf-ctrl']?'<h4>In my control</h4><div>'+esc(S.f['pf-ctrl'])+'</div>':'')}
+const txt=buildReport();$('brief').textContent=txt;$('wa-send').href='https://wa.me/?text='+encodeURIComponent(txt)}
+
+function buildReport(){
+const d=new Date(),k=todayKey(),n=doneCount();const A=alertNow(),c=curFdi();
+const f=v=>v===null?'not entered':v;const L=['*DAILY FIRE REPORT*',orgLine(),d.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long',year:'numeric'})];
+if(S.f['pf-name'])L.push('Prepared by: '+S.f['pf-name']+(S.f['pf-role']?' ('+S.f['pf-role']+')':''));
+L.push('','*WEATHER AND FDI*','Max temp: '+f(num('tmax'))+(num('tmax')===null?'':'C')+' | Min RH: '+f(num('rh'))+(num('rh')===null?'':'%')+' | Wind: '+f(num('wind'))+(num('wind')===null?'':' km/h'));
+L.push('FDI: '+(c?Math.round(c.v)+' '+band(c.v)[0]+(c.src==='own'?' (calculated)':''):'not entered')+(A?' | '+A.lv.n:''));
+const fcv=fcVal(1);if(fcv)L.push('Tomorrow forecast FDI: '+Math.round(fcv.v)+' '+band(fcv.v)[0]);
+const y=k.slice(0,4);L.push('Rain today: '+((S.rain||{})[k]!==undefined?S.rain[k]+' mm':'not recorded')+' | YTD: '+rainSum(x=>x.startsWith(y)).toFixed(0)+' mm');
+L.push('','*READINESS*','Daily checks: '+(n===CHECKS.length?'complete':n+' of '+CHECKS.length));
+const rs=S.res||[];const rdyP=rs.filter(r=>/Person|Crew/.test(r.kind)&&/Available|Standby/.test(r.status)).reduce((a,r)=>a+(+r.qty||1),0),rdyT=rs.filter(r=>/Tanker|Vehicle/.test(r.kind)&&/Available|Standby/.test(r.status)).length;
+if(rs.length)L.push('Ready: '+rdyP+' people, '+rdyT+' tankers/vehicles');
+const un=rs.filter(r=>r.status==='Unavailable');if(un.length)L.push('Not available: '+un.map(r=>r.name+(r.until?' (until '+r.until+')':'')).join(', '));
+const na=rs.filter(r=>r.status!=='Unavailable'&&!r.alloc);if(na.length)L.push('Not allocated: '+na.map(r=>r.name).join(', '));
+const trk2=(S.trk||[]).filter(x=>x.date===todayKey());if(trk2.length)L.push('','*POSITIONS*',...trk2.map(x=>'- '+x.unit+': '+x.status+(x.to?' to '+x.to:'')+(x.eta?' (expected '+x.eta+')':'')));
+const open=(S.fires||[]).filter(x=>x.status!=='Closed');L.push('','*FIRES*',open.length?open.map(x=>'- '+(x.loc||'Fire')+(x.comp?' comp '+x.comp:'')+': '+x.status+', next check '+hhmm(fireNext(x))).join('\n'):'No open fires');
+const fb=S.fb||[];if(fb.length){const tk=fb.reduce((a,b)=>a+(+b.km||0),0),dn=fb.reduce((a,b)=>a+Math.min(+b.done||0,+b.km||0),0);L.push('','*FIREBREAKS*',dn.toFixed(1)+' of '+tk.toFixed(1)+' km done ('+(tk?Math.round(100*dn/tk):0)+'%)')}
+const R=reminders();if(R.length)L.push('','*DUE*',...R.slice(0,6).map(r=>'- '+r.t));
+if($('notes').value.trim())L.push('','*NOTES*',$('notes').value.trim());
+return L.join('\n')}
+
+function reminders(){const out=[],now=Date.now(),k=todayKey();
+(S.fires||[]).filter(x=>x.status!=='Closed').forEach(x=>{const nx=fireNext(x);if(now>=nx)out.push({late:true,t:'Fire check overdue: '+(x.loc||'fire')+(x.comp?' comp '+x.comp:'')+' ('+x.status+') since '+hhmm(nx)});else if(nx-now<3600e3)out.push({late:false,t:'Fire check due '+hhmm(nx)+': '+(x.loc||'fire')})});
+(S.fb||[]).forEach(b=>{const nx=(b.lastInsp||b.created||now)+(b.every||14)*864e5;if(now>nx&&fbPct(b)<100)out.push({late:true,t:'Firebreak inspection due: '+b.name});if(b.due&&b.due<k&&fbPct(b)<100)out.push({late:true,t:'Firebreak past target date: '+b.name+' ('+fbPct(b)+'%)'})});
+(S.prog||[]).forEach(p=>{const nx=(p.last||0)+p.every*864e5;if(p.last&&now>nx)out.push({late:true,t:'Overdue: '+p.name+' (every '+p.every+' days)'});else if(!p.last)out.push({late:false,t:'Never done: '+p.name})});
+(S.res||[]).forEach(r=>{if(r.status==='Unavailable'&&r.until&&r.until<=k)out.push({late:false,t:r.name+' was due back '+r.until+'. Update status.'})});
+trkReminders(out);
+const A=alertNow();if(A&&A.c.e){const nx=A.c.e.at+A.lv.every*60000,h=new Date().getHours();if(Date.now()>nx&&h>=6&&h<19)out.push({late:true,t:'FDI reading due (last at '+hhmm(A.c.e.at)+')'})}
+if(new Date().getHours()>=9&&doneCount()<CHECKS.length)out.push({late:true,t:'Daily readiness checks not complete ('+doneCount()+' of '+CHECKS.length+')'});
+return out}
+
+/* tools */
+function renderEta(){const dEl=$('eta-d');const dist=num('eta-d');let sp=parseFloat($('eta-v').value);if(!sp)sp=num('eta-s');
+if($('eta-v').value!=='0'&&document.activeElement!==$('eta-s'))$('eta-s').value=$('eta-v').value;
+const o=$('eta-r');if(dist===null||!sp){o.innerHTML='<div><span>Enter distance and speed</span><span></span></div>';return}
+const m=dist/sp*60;let out=row('Distance',dist.toFixed(1)+' km')+row('Estimated travel time',fmtMin(m));const t=$('eta-t').value;
+if(t){const [h,mi]=t.split(':').map(Number);const tot=h*60+mi+Math.round(m);out+=row('Expected arrival',String(Math.floor(tot/60)%24).padStart(2,'0')+':'+String(tot%60).padStart(2,'0'))}
+o.innerHTML=out}
+function parseGps(s){const m=(s||'').match(/(-?\d{1,2}\.\d+)[\s,;]+(-?\d{1,3}\.\d+)/);return m?[+m[1],+m[2]]:null}
+let lastRoad=null;
+function renderDist(){const a=parseGps($('p1').value),b=parseGps($('p2').value),o=$('dist-r');lastRoad=null;if(!a||!b){o.innerHTML='<div><span>Enter both positions as lat, lon</span><span></span></div>';return}
+const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;const km=2*R*Math.asin(Math.sqrt(h));const rf=num('rf')||1;lastRoad=km*rf;
+o.innerHTML=row('Straight line',km.toFixed(2)+' km')+row('Estimated road distance',lastRoad.toFixed(1)+' km')}
+function renderWater(){const cap=num('w-cap'),fl=num('w-flow'),du=(num('w-duty')||100)/100,rs=num('w-res')||0,need=num('w-need'),used=num('w-used')||0,o=$('w-r');
+if(!cap||!fl){o.innerHTML='<div><span>Enter capacity and pump flow</span><span></span></div>';return}
+const eff=fl*du,usable=Math.max(cap-rs,0),left=Math.max(usable-used,0);let out=row('Average use',eff.toFixed(0)+' L/min')+row('Usable water',usable.toFixed(0)+' L')+row('Full tank lasts',fmtMin(usable/eff))+row('Water remaining',left.toFixed(0)+' L')+row('Time remaining',fmtMin(left/eff));
+if(need){const refills=Math.max(Math.ceil((need-left)/usable),0);out+=row('Operation needs',need.toFixed(0)+' L')+row('Refills still required',refills)+row('Operating time',fmtMin(need/eff))}
+o.innerHTML=out}
+function renderRt(){const a=$('rt-a').value,b=$('rt-b').value,o=$('rt-r');if(!a||!b){o.innerHTML='<div><span>Enter both times</span><span></span></div>';return}
+const f=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};let d=f(b)-f(a);if(d<0)d+=1440;o.innerHTML=row('Reported to arrival',fmtMin(d))}
+function renderArea(){const l=num('fa-l'),w=num('fa-w'),o=$('fa-r');if(!l||!w){o.innerHTML='<div><span>Enter length and width</span><span></span></div>';return}o.innerHTML=row('Approx. area',(Math.PI/4*l*w/10000).toFixed(2)+' ha')}
+
+/* whatsapp parser */
+function parseWa(t){
+const gps=(t.match(/(-?\d{1,2}\.\d{2,})\s*[,;\s]\s*(-?\d{1,3}\.\d{2,})/)||[]);
+const comp=(t.match(/comp(?:artment|t)?\.?\s*(?:no\.?|#)?\s*([A-Za-z]?\d+[A-Za-z]?)/i)||[])[1]||'';
+let loc=(t.match(/\b(?:near|at|in|outside|above|below)\s+([A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?)/)||[])[1]||'';
+loc=loc.replace(/\s+(Compartment|Comp|Smoke|Team|Fire)$/i,'');
+const dir=(t.match(/\b(north|south|east|west|northern|southern|eastern|western|north-?east\w*|north-?west\w*|south-?east\w*|south-?west\w*)\s+(boundary|side|flank|edge|corner|slope)/i)||[])[0]||'';
+let stat='Reported';
+if(/\b(out|extinguished|mopped up)\b/i.test(t)&&!/smoke/i.test(t))stat='Out';
+else if(/contained|under control/i.test(t))stat='Contained';
+else if(/(arrived|on scene|on site|attacking)/i.test(t))stat='On scene';
+else if(/(dispatched|on (the|their) way|responding|en route|sent)/i.test(t))stat='Team dispatched';
+const obs=[];if(/smoke/i.test(t))obs.push('Smoke visible');if(/flame/i.test(t))obs.push('Flames visible');if(/spotting|spot fire/i.test(t))obs.push('Spotting');if(/(strong|heavy) wind/i.test(t))obs.push('Strong wind');
+return{loc,comp,stat,dir,obs:obs.join(', '),gps:gps[1]?gps[1]+', '+gps[2]:''}}
+function showDraft(r){$('draft').hidden=false;if(r.stat==='Out')r.stat='Mop-up';const u=new Date();u.setDate(u.getDate()+3);if(!$('d-until').value)$('d-until').value=dk(u.getTime());$('d-loc').value=r.loc;$('d-comp').value=r.comp;$('d-stat').value=r.stat;$('d-dir').value=r.dir;$('d-obs').value=r.obs;$('d-gps').value=r.gps}
+const FST=['Reported','Team dispatched','On scene','Contained','Controlled','Mop-up','Monitoring','Closed'];
+const fireNext=f=>f.status==='Closed'?null:(f.last||f.created)+(f.every||4)*3600e3;
+function newFire(o){const f=Object.assign({id:Date.now()+Math.random(),date:todayKey(),farm:$('farm').value,loc:'',comp:'',gps:'',status:'Reported',obs:'',dir:'',every:4,until:'',created:Date.now(),last:Date.now(),log:[]},o);f.log.push({at:Date.now(),status:f.status,note:'Created'});S.fires=S.fires||[];S.fires.unshift(f);save();renderAll()}
+function renderInc(){S.fires=S.fires||[];$('inc-n').textContent=S.fires.filter(x=>x.status!=='Closed').length+' open of '+S.fires.length;const box=$('inc-list');box.innerHTML='';if(!S.fires.length){box.innerHTML='<p class="note" style="margin:0">No fires recorded.</p>';return}
+ const sorted=S.fires.slice().sort((a,b)=>(a.status==='Closed')-(b.status==='Closed')||(fireNext(a)||0)-(fireNext(b)||0));
+ sorted.forEach(x=>{const d=document.createElement('div');d.className='inc';const nx=fireNext(x),late=nx&&Date.now()>=nx;
+  const h=document.createElement('b');h.textContent=(x.loc||'Fire')+(x.comp?' · Comp '+x.comp:'')+' · '+x.farm+' · '+x.date;
+  const sub=document.createElement('div');sub.textContent=x.status+(x.dir?' · '+x.dir:'')+(x.obs?' · '+x.obs:'')+(x.gps?' · '+x.gps:'');
+  const nt=document.createElement('div');nt.className=late?'late':'note';nt.textContent=x.status==='Closed'?'Closed '+new Date(x.closed).toLocaleString('en-ZA'):(late?'Check overdue since ':'Next check ')+hhmm(nx)+' · every '+x.every+' h'+(x.until?' · monitor until '+x.until:'');
+  d.append(h,sub,nt);
+  if(x.status!=='Closed'){const r=document.createElement('div');r.className='row';
+   const sel=document.createElement('select');sel.className='sel2';FST.forEach(o=>{const op=document.createElement('option');op.textContent=o;if(o===x.status)op.selected=true;sel.append(op)});
+   const note=document.createElement('input');note.placeholder='Check note (optional)';note.style.flex='1 1 140px';
+   const chk=document.createElement('button');chk.textContent='Log check';
+   chk.onclick=()=>{if(sel.value==='Closed'&&!confirm('Close this fire? Reminders will stop.'))return;x.status=sel.value;x.last=Date.now();x.log.push({at:Date.now(),status:x.status,note:note.value.trim()});if(x.status==='Closed')x.closed=Date.now();save();renderAll();toast('Check logged')};
+   const ev=document.createElement('select');ev.className='sel2';ev.setAttribute('aria-label','Check every hours');[1,2,4,8,12,24].forEach(o=>{const op=document.createElement('option');op.value=o;op.textContent='every '+o+' h';if(o===x.every)op.selected=true;ev.append(op)});ev.onchange=()=>{x.every=+ev.value;save();renderAll()};
+   const un=document.createElement('input');un.type='date';un.value=x.until||'';un.className='sel2';un.setAttribute('aria-label','Monitor until');un.onchange=()=>{x.until=un.value;save();renderAll()};
+   r.append(sel,note,chk,ev,un);d.append(r)}
+  const det=document.createElement('details');const sm=document.createElement('summary');sm.textContent='History ('+x.log.length+')';const dv=document.createElement('div');dv.innerHTML=x.log.slice().reverse().map(l=>'<div class="note">'+esc(new Date(l.at).toLocaleString('en-ZA'))+' · '+esc(l.status)+(l.note?' · '+esc(l.note):'')+'</div>').join('');det.append(sm,dv);d.append(det);
+  const del=document.createElement('button');del.className='ghost';del.textContent='Delete record';del.onclick=()=>{if(confirm('Delete this fire record?')){S.fires=S.fires.filter(y=>y!==x);save();renderAll()}};d.append(del);box.append(d)})}
+
+/* roadmap */
+function renderRoad(){$('road').innerHTML=ROAD.map((r,i)=>`<div class="chk" style="padding:9px 0"><b style="width:22px;color:var(--mu)">${i+1}</b><span style="flex:1">${r[0]}</span><span class="pill ${r[1]}">${r[1]==='ok'?'In this build':r[1]==='wip'?'Started':'Planned'}</span></div>`).join('')}
+
+function renderAll(){renderWx();renderTrack();renderHr();renderFdi();renderFdiTab();renderCal();renderRes();renderPlan();renderInc();renderToday();renderEta();renderDist();renderWater();renderRt();renderArea()}
+
+/* wiring: every field with an id is remembered */
+function wire(){document.querySelectorAll('input[id],select[id],textarea[id]').forEach(el=>{if(/^(chk\d+|d-|wa$|q$|bk-)/.test(el.id))return;
+if(S.f[el.id]!==undefined)el.value=S.f[el.id];
+el.addEventListener('input',()=>{S.f[el.id]=el.value;if(/^fc|^lg-dr|^lg-rmm/.test(el.id))snapFc();save();renderAll()});el.addEventListener('change',()=>{if(el.tagName==='SELECT'||el.type==='date'){S.f[el.id]=el.value;save();renderAll()}})})}
+$('chk-reset').onclick=()=>{S.checks[todayKey()]={};save();renderChecks();renderToday()};
+$('copy-brief').onclick=()=>copy($('brief').textContent);
+$('use-dist').onclick=()=>{if(lastRoad===null)return toast('Enter both positions first');$('eta-d').value=lastRoad.toFixed(1);S.f['eta-d']=$('eta-d').value;save();renderAll();toast('Distance added to ETA')};
+function splitWa(t){const re=/^\[?\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4},?\s+\d{1,2}:\d{2}[^\]\-:]*[\]\-]\s*/;const segs=[];let cur=false;t.split(/\r?\n/).forEach(l=>{if(re.test(l)){segs.push(l.replace(re,'').trim());cur=true}else if(l.trim()){if(cur)segs[segs.length-1]+=' '+l.trim();else{segs.push(l.trim());cur=true}}});return segs}
+const rainOf=t=>{const m=t.match(/(\d+(?:[.,]\d+)?)\s*mm/i);return m&&/rain|reën|reen|mm/i.test(t)?parseFloat(m[1].replace(',','.')):null};
+function addRain(mm,day){S.rain=S.rain||{};const k=day||todayKey();S.rain[k]=(S.rain[k]||0)+mm;save();renderAll();toast('Rain '+S.rain[k].toFixed(1)+' mm for '+k)}
+$('wa-go').onclick=()=>{const t=$('wa').value.trim();if(!t)return toast('Paste a message first');const segs=splitWa(t);const mb=$('wa-multi');mb.innerHTML='';$('draft').hidden=true;
+ if(segs.length<=1){const rn=rainOf(t);if(rn!==null&&!/fire|smoke|burn/i.test(t)){mb.innerHTML='<div class="card"><h2>Rain report</h2><div>'+rn+' mm</div><div class="row"><button id="rn-add">Add to today</button></div></div>';$('rn-add').onclick=()=>addRain(rn);return}showDraft(parseWa(t));return}
+ let any=0;segs.forEach(sg=>{const rn=rainOf(sg),isF=/fire|smoke|burn|flame/i.test(sg);if(!rn&&!isF)return;any++;const c=document.createElement('div');c.className='card';const p=document.createElement('div');p.textContent=sg;p.className='note';const b=document.createElement('button');
+  if(isF&&!(rn!==null&&!/smoke|burn|flame|fire (at|near|in|reported)/i.test(sg))){const r=parseWa(sg);c.innerHTML='<h2>Fire report</h2>';const dd=document.createElement('div');dd.textContent=(r.loc||'Location not found')+(r.comp?' · Comp '+r.comp:'')+' · '+r.stat+(r.dir?' · '+r.dir:'')+(r.obs?' · '+r.obs:'')+(r.gps?' · '+r.gps:'');b.textContent='Save as fire';b.onclick=()=>{newFire({loc:r.loc,comp:r.comp,status:r.stat==='Out'?'Mop-up':r.stat,dir:r.dir,obs:r.obs,gps:r.gps,raw:sg});b.disabled=true;b.textContent='Saved'};c.append(dd,p,b)}
+  else{c.innerHTML='<h2>Rain report</h2>';const dd=document.createElement('div');dd.textContent=rn+' mm';b.textContent='Add to today';b.onclick=()=>{addRain(rn);b.disabled=true;b.textContent='Added'};c.append(dd,p,b)}
+  mb.append(c)});
+ if(!any)mb.innerHTML='<p class="note">No fire or rain reports recognised in these messages.</p>'}
+$('wa-ex').onclick=()=>{$('wa').value='Fire reported near Sabie compartment 42. Smoke visible from the western boundary. Team dispatched. -25.0942, 30.7801';showDraft(parseWa($('wa').value))};
+$('d-save').onclick=()=>{newFire({loc:$('d-loc').value,comp:$('d-comp').value,status:$('d-stat').value,dir:$('d-dir').value,obs:$('d-obs').value,gps:$('d-gps').value,every:+$('d-every').value,until:$('d-until').value,raw:$('wa').value});$('draft').hidden=true;toast('Fire saved')};
+$('fire-new').onclick=()=>{showDraft({loc:'',comp:'',stat:'Reported',dir:'',obs:'',gps:''});$('draft').scrollIntoView()};
+
+/* academy */
+const LESSONS=[
+['Ch 1 · Types of fire',['Sub-surface: burns in organic material under the litter, spreads slowly, and is hard to control because the edge is hard to find.','Surface: burns fuel on the ground: grass, brush, slash, litter.','Crown: spreads from the surface into the crowns and moves tree top to tree top, usually in conifers with continuous crown cover. Extremely hard to control.','A fire makes its own wind: hot air rises in the middle and draws air in from the edges.']],
+['Ch 1 · Heat transfer',['Conduction: heat passes through direct contact. Wood is a poor conductor.','Convection: hot air and gases carry heat. Embers and firebrands start spot fires, and convection drives torching and crown fires.','Radiation: heat across space. It pre-heats fuel, makes surface fires spread and can make a fire jump a control line.','Direct flame contact also spreads fire.']],
+['Ch 1 · Fire behaviour terms',['Smoldering: no flame, barely spreading. Creeping: low flame, slow spread.','Running: rapid spread with a defined head. Backing (heel fire): slower, lower intensity, into the wind or downslope.','Spotting: embers start new fires ahead of the fire. Lower relative humidity means more spotting.','Torching: single trees or small groups burn from the bottom up.','Flare-up or blow-up: a sudden jump in intensity or spread that upsets suppression plans.','Fire whirl: a spinning column of fire and air. (Your notes repeat the flare-up definition here, so check this entry.)']],
+['Ch 1 · Parts of a fire',['Heel (tail, base): opposite the head, slowest spread, backing fire.','Flank: between heel and head, flanking fire.','Head: fastest spread and strongest fire, main direction of spread.','Finger: irregular extension of the boundary. Pocket: unburned fuel between a finger and the main fire. Island: unburned fuel surrounded by the fire.']],
+['Ch 1 · L.A.C.E.S.',['Lookouts: trusted people placed where they see the threat and the crew.','Awareness: situational awareness and fire safety awareness.','Communications: a clear plan, with radios or other agreed methods, so warnings reach everyone.','Escape routes: at least two, known to all, leading straight to a safety zone. Re-check as the fire changes.','Safety zones: refuge without needing a fire shelter. Distance from flames should be at least four times the maximum flame height, more with wind or slope.']],
+['Ch 1 · Situational awareness',['Observe, Assess, Anticipate, Prepare, Act.','It extends the size-up and is repeated as conditions change.']],
+['Ch 1 · Fire prevention',['Education: changing behaviour through awareness and knowledge.','Engineering: shielding ignition sources (spark arrestors) and removing fuel (firebreaks).','Enforcement: applying the law, including investigating the source and cause of fires.']],
+['Ch 1 · Weather and topography',['Temperature pre-heats fuel. Wind has the biggest impact: more oxygen, faster spread, spotting and pre-heating by bent flames.','Low humidity makes fires more likely to start. Moisture slows fire and lowers intensity.','Slope: fire runs faster upslope, and burning material can roll downhill and light fuel below.','Aspect is the slope direction relative to the sun. Elevation affects rainfall amount and timing.','Barriers: rivers, lakes, rocks, roads, reservoirs and control lines. Watch steep valleys, chimneys and spurs.']],
+['Ch 1 · Suppression: objectives to methods',['Order: objectives, then strategies, tactics and methods.','Priorities: safety of people, protect infrastructure, protect assets, contain the fire.','Incident box: opportunities, hazards and trigger points.','Strategies: direct attack, indirect attack, parallel attack.','Tactics (D.R.A.W.D.): Defend, Reinforce, Attack, Withdraw, Delay.','Methods: starving (remove fuel, backburn), cooling (water or retardant), smothering (beaters).']],
+['Ch 1 · Control lines',['A gap in fuel that slows or stops a fire. It can be natural or built.','Principle 1: no wider than necessary.','Principle 2: clean to mineral soil for all or part of the width.','Principle 3: remove low hanging limbs on both sides.','Choose the line by fuel, topography and weather.']],
+['Ch 1 · Size-up',['Starts at detection and continues for the whole incident.','Check location and access, fuel type and condition (smoke colour tells you what is burning), fire behaviour (flame length, rate of spread, spotting, smoke column) and the resources needed.']],
+['Ch 2 · Head, flank and backfire',['Headfire: with the wind or upslope. High intensity, fast, long flames. Good for heavy fuel loads.','Flank fire: at an angle to the wind. Moderate spread and intensity. Often used to widen a burn or make a firebreak.','Backfire: against the wind or downslope. Low intensity, slow, short flames. Good for firebreaks and sensitive areas.']],
+['Ch 2 · Strip, chevron and spot patterns',['Strip headfire: parallel lines lit one after another. Closer spacing means more intensity.','Strip backfire: lines lit against the wind. Very controllable, used to build a blackline before a headfire.','Chevron (V pattern): converging lines make an intense burn and a strong convection column that lifts smoke.','Spot ignition: many small fires that coalesce. Good in complex terrain.','Point source: one ignition point spreading outwards.']],
+['Ch 2 · Ring, centre and aerial',['Ring fire: lit around the perimeter, burning inwards. Very intense in the middle, needs careful planning so it does not escape.','Centre ignition: lit in the middle, spreading outwards. Gentler on the outer parts.','Aerial grid: devices dropped on a grid. Tighter grid, more intense burn.','Aerial strip: parallel lines of headfires or backfires for fast burning of large areas.']],
+['Ch 2 · Choosing an ignition pattern',['Fuel: type, amount, arrangement and moisture.','Weather: wind speed and direction decide headfire or backfire. Humidity, temperature and recent rain matter too.','Topography: backfires are often preferred on steep slopes.','Desired fire effects, safety and control lines, and smoke management.','Safety is always the highest priority.']],
+['Ch 1 · 10 Standard Firefighting Orders',['1. Keep informed on fire weather conditions and forecasts.','2. Know what the fire is doing at all times.','3. Base all actions on current and expected fire behaviour.','4. Identify escape routes and safety zones, and make them known.','5. Post lookouts when there is possible danger.','6. Be alert, keep calm, think clearly and act decisively.','7. Maintain prompt communications with your forces, your supervisor and adjoining forces.','8. Give clear instructions and ensure they are understood.','9. Maintain control of your forces at all times.','10. Fight fire aggressively, but provide for safety first.']],
+['Ch 1 · 18 Watch Out situations',['Fire not scouted and sized up. In country not seen in daylight.','Safety zones and escape routes not identified.','Unfamiliar with weather and local factors. Uninformed on strategy, tactics and hazards.','Instructions and assignments not clear. No communication link with crew or supervisor.','Constructing line without a safe anchor point. Building line downhill with fire below.','Attempting frontal assault on the fire. Unburned fuel between you and the fire.','Cannot see the main fire and not in contact with someone who can.','On a hillside where rolling material can ignite fuel below.','Weather becoming hotter and drier. Wind increases or changes direction.','Getting frequent spot fires across the line.','Terrain and fuels make escape to safety zones difficult.','Taking a nap near the fire line.']],
+['Ch 1 · Definitions',['Relative humidity: how much water is in the air relative to its capacity.','Anchor point: where you start a control line, usually a barrier such as a road or dam.','Wind eddy: a swirling pocket of air moving differently from the main wind flow.','Venturi effect: wind speeds up and pressure drops when forced through a narrow gap.','Contain a fire: no active spread along the perimeter. Control a fire: spread brought under control, some hotspots may remain.','Fire line: the perimeter where the black meets the green. Control line: all constructed or natural barriers and treated edges used to contain a fire.','Mop-up: final extinguishment after the fire is lined. Scratch line: a hasty, unfinished preliminary control line.','IAP (Incident Action Plan): written plan for the operational period with objectives, trigger points, hazards, resources and communications.','Strategy is the high-level direction and the why. Tactics are the concrete actions and the how.']]
+];
+const QUIZ=[
+['Which fire type spreads from tree top to tree top?',['Sub-surface fire','Surface fire','Crown fire','Backing fire'],2,'A crown fire advances through the crowns independently of the surface fire.'],
+['Which heat transfer lets a fire jump a control line by pre-heating fuel across it?',['Conduction','Radiation','Smoldering','Starving'],1,'Radiation pre-heats fuels across the line.'],
+['What does lower relative humidity do to spotting?',['Makes spot fires more likely','Makes spot fires less likely','Has no effect','Only affects crown fires'],0,'The lower the humidity, the greater the chance of spot fires.'],
+['Which part of a fire has the fastest spread?',['Heel','Flank','Pocket','Head'],3,'The head is the strongest part and spreads fastest.'],
+['In L.A.C.E.S., what does the E stand for?',['Evacuation','Escape routes','Equipment','Emergency'],1,'Lookouts, Awareness, Communications, Escape routes, Safety zones.'],
+['A safety zone should be at least how far from the flames?',['Twice the maximum flame height','Four times the maximum flame height','Ten metres','One flame length'],1,'At least four times the maximum flame height, and more with wind or slope.'],
+['How many escape routes should be planned?',['One','At least two','Three on every fire','None if there is a safety zone'],1,'Plan at least two in case one is cut off.'],
+['Which is NOT one of the three Es of fire prevention?',['Education','Engineering','Enforcement','Evaluation'],3,'The three are Education, Engineering and Enforcement.'],
+['Which fire suppression tactic is NOT in D.R.A.W.D.?',['Defend','Withdraw','Delay','Dismantle'],3,'Defend, Reinforce, Attack, Withdraw, Delay.'],
+['Which method removes oxygen using a fire-beater?',['Starving','Cooling','Smothering','Backfiring'],2,'Smothering limits oxygen.'],
+['What is the first priority at a fire incident?',['Protect assets','Safety of people','Contain the fire','Protect infrastructure'],1,'Safety of people comes first.'],
+['A control line should be cleaned to what?',['Grass level','Mineral soil','Litter depth of 5 cm','Tree line'],1,'Clean to mineral soil for all or part of the width.'],
+['Which ignition pattern burns against the wind with low intensity?',['Headfire','Chevron','Backfire','Ring fire'],2,'Backfires are slow, low in intensity and short in flame length.'],
+['In a strip headfire, what gives a more intense fire?',['Wider spacing between strips','Closer spacing between strips','Lighting against the wind','Lighting one strip only'],1,'Closer spacing means more intensity.'],
+['What does a strip backfire often create before a headfire is lit?',['A smoke column','A blackline along the control line','A spot fire','A fire whirl'],1,'It builds a burnt firebreak (blackline) along the control line.']
+];
+
+/* ---------- FDI tab ---------- */
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const WFT=[[0,0],[1,0],[2,4],[3,5],[4,5],[5,6],[6,9],[15,10],[16,11],[17,14],[24,15],[25,16],[26,19],[31,20],[32,21],[33,24],[35,25],[36,26],[37,29],[40,30],[41,31],[42,34],[44,35],[45,36],[47,40]];
+const windCorr=w=>{w=Math.round(clamp(w,0,47));for(const [mx,v] of WFT)if(w<=mx)return v;return 40};
+const RCFT=[[2.6,[.7,.9]],[5.2,[.6,.8,.9]],[7.6,[.5,.7,.9,.9]],[10.2,[.4,.6,.8,.9,.9]],[12.8,[.4,.6,.7,.8,.9,.9]],[15.3,[.3,.5,.7,.8,.8,.9,1]],[20.5,[.2,.5,.6,.7,.8,.8,.9]],[25.5,[.2,.4,.5,.7,.7,.8,.9,1]],[38.4,[.1,.3,.4,.6,.6,.7,.8,.9,1]],[51.1,[.1,.2,.4,.5,.5,.6,.7,.8,.9]],[63.8,[.1,.2,.3,.4,.5,.6,.7,.7,.8,.9]],[76.5,[.1,.1,.2,.3,.4,.5,.6,.7,.8,.8,.9]],[1e9,[.1,.1,.1,.2,.4,.5,.6,.6,.7,.8,.9]]];
+function rcfLookup(mm,d){if(!(mm>=0.1)||d<1||d>20)return 1;const col=d<=6?d-1:d<=8?6:d<=10?7:d<=12?8:d<=15?9:10;const row=RCFT.find(r=>mm<=r[0])[1];return col<row.length?row[col]:1}
+function rcfFor(off){const m=num('lg-rmm');if(m!==null){const d=num('lg-dr');return d===null?1:rcfLookup(m,d+off)}
+ let f=1;const t=new Date(todayKey()).getTime();Object.keys(S.rain||{}).forEach(k=>{const mm=S.rain[k];if(mm>=0.1){const d=Math.round((t-new Date(k).getTime())/864e5)+1+off;f*=rcfLookup(mm,d)}});return f}
+const bi=(T,RH)=>Math.max(0,62-9*RH/20-9*(27-T)/10);
+const ownFdi=(T,RH,W,off)=>Math.round(clamp((bi(T,RH)+windCorr(W))*rcfFor(off||0),0,100));
+function fdiParts(T,RH,W,off){const b=bi(T,RH),wf=windCorr(W),r=rcfFor(off||0);return{b,wf,r,v:Math.round(clamp((b+wf)*r,0,100))}}
+const bIdx=v=>v<=20?0:v<=45?1:v<=60?2:v<=75?3:4;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hhmm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const sameDay=ms=>{const d=new Date(ms),n=new Date();return d.toDateString()===n.toDateString()};
+const BEH=[
+ 'Slow spread. Fires are easily controlled, mostly backing fires with short flames.',
+ 'Moderate spread. Fires can be controlled by crews with standard equipment. Watch for wind changes.',
+ 'Fast spread. Running fires with a defined head are likely and spotting is possible. Direct attack at the head becomes difficult.',
+ 'Very fast, intense fires with long flames and spotting across control lines. A frontal attack on the head is dangerous (watch-out situation).',
+ 'Extreme behaviour: torching, crown fire, flare-ups and blow-ups. Control lines may fail. Use indirect or parallel attack and be ready to delay or withdraw. Safety first.'];
+const LV=[
+ {n:'Level 1 · Normal',c:'#4cc38a',every:300,act:['Complete the daily readiness checks.','Keep tankers, pumps and tools ready.','Read the FDI at the start of the shift and again around the hottest part of the day (about 13:00 to 14:00).']},
+ {n:'Level 2 · Heightened',c:'#f2c14e',every:180,act:['Confirm crews and tankers are on standby.','Check water, pump fuel and radios again.','Review escape routes and safety zones for current work.','Watch humidity and wind through the day.']},
+ {n:'Level 3 · High',c:'#ff7a1a',every:120,act:['Put crews at ready points and post lookouts.','Tankers full, supervisors briefed on trigger points.','Review burning and hot work against your fire protocol.','Confirm contact with adjoining forces and neighbours.']},
+ {n:'Level 4 · Extreme',c:'#ef5b4a',every:60,act:['Maximum readiness with fastest possible response positions.','Stop non-essential burning and hot work as your protocol requires.','Lookouts and patrols active, command structure confirmed.','Plan for delay or withdraw tactics at the head. Safety comes first.']}];
+function todayLog(){return (S.fdi||[]).filter(e=>sameDay(e.at)).sort((a,b)=>a.at-b.at)}
+function curFdi(){const L=todayLog();if(L.length){const e=L[L.length-1];return e.off!==null&&e.off!==undefined?{v:e.off,src:'official',e}:{v:e.own,src:'own',e}}const m=num('fdi');if(m!==null)return{v:m,src:'manual'};const a=wxFdi(0);return a===null?null:{v:a,src:'own',auto:true}}
+function trendNow(){const L=todayLog().map(e=>e.off!=null?e.off:e.own);if(L.length<2)return 0;return L[L.length-1]-L[L.length-2]}
+function fcVal(i){const off=num('fc'+i+'-f');if(off!==null)return{v:off,src:'official'};const t=num('fc'+i+'-t'),rh=num('fc'+i+'-rh'),w=num('fc'+i+'-w');if(t===null||rh===null||w===null)return null;return{v:ownFdi(t,rh,w,i),src:'own'}}
+function alertNow(){const c=curFdi();if(!c)return null;let l=Math.min(bIdx(c.v),4);let lvl=l<=1?0:l-1;const why=[];
+ const tr=trendNow();if(tr>=10){lvl++;why.push('FDI rising ('+(tr>0?'+':'')+Math.round(tr)+' since last reading)')}
+ const L=c.e,w=L?L.w:num('wind'),rh=L?L.rh:num('rh');if(w!==null&&w!==undefined&&w>=30&&l>=2){lvl++;why.push('strong wind '+w+' km/h')}
+ if(rh!==null&&rh!==undefined&&rh<20&&l>=2){why.push('very low humidity '+rh+'%, spotting more likely')}
+ const f1=fcVal(1);if(f1&&bIdx(f1.v)>bIdx(c.v))why.push('tomorrow forecast is higher');
+ lvl=clamp(lvl,0,3);return{lv:LV[lvl],idx:lvl,why,c,tr}}
+function renderFdiTab(){
+ const T=num('lg-t'),RH=num('lg-rh'),W=num('lg-w'),off=num('lg-off');const r=$('lg-r');
+ if(T===null||RH===null||W===null)r.innerHTML='<div><span>Enter temperature, humidity and wind</span><span></span></div>';
+ else{const pr=fdiParts(T,RH,W,0),o=pr.v;let h=row('Burning Index',pr.b.toFixed(0))+row('Wind correction','+'+pr.wf)+row('Rainfall factor','× '+pr.r.toFixed(2))+row('Calculated FDI',o+' · '+band(o)[0]);if(off!==null)h+=row('Official FDI',Math.round(off)+' · '+band(off)[0])+row('Difference',(o-off>0?'+':'')+Math.round(o-off));r.innerHTML=h}
+ const L=todayLog(),both=(S.fdi||[]).filter(e=>e.off!=null).slice(-10);let cal='';
+ if(both.length>=3){const m=both.reduce((a,e)=>a+(e.own-e.off),0)/both.length;cal=row('Calculated vs official',(m>0?'+':'')+m.toFixed(1)+' points (last '+both.length+')')}
+ const A=alertNow(),b=$('al-body');
+ if(!A)b.innerHTML='<p class="note" style="margin:0">Save a reading or enter today\'s FDI on the Today tab to see the alert level.</p>';
+ else{const bi=bIdx(A.c.v);const last=A.c.e;const next=last?last.at+A.lv.every*60000:null;const due=next&&Date.now()>next;
+  b.innerHTML='<div class="lv" style="border-color:'+A.lv.c+'"><div class="big">'+esc(A.lv.n)+'</div><div class="note">FDI '+Math.round(A.c.v)+' · '+esc(band(A.c.v)[0])+(A.c.src==='own'?' (calculated)':'')+'</div>'+(A.why.length?'<div class="note">Raised or flagged by: '+esc(A.why.join('; '))+'</div>':'')+'</div>'+
+  '<h3 style="margin-top:12px">Expected fire behaviour</h3><p style="margin:0">'+esc(BEH[bi])+'</p>'+
+  '<h3 style="margin-top:12px">State of readiness</h3><ul style="margin:0;padding-left:20px">'+A.lv.act.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
+  '<h3 style="margin-top:12px">How often to take the FDI</h3><p style="margin:0">About every '+(A.lv.every>=60?(A.lv.every/60)+' h':A.lv.every+' min')+' at this level, plus an extra reading whenever wind shifts or humidity drops by 10 points or more.</p>'+(next?'<p style="margin:6px 0 0" class="'+(due?'late':'')+'">'+(due?'Reading overdue since ':'Next reading due about ')+hhmm(next)+'</p>':'<p style="margin:6px 0 0">Save a reading to start the schedule.</p>')+
+  '<p class="note">Levels, readings and actions are suggested defaults from your course notes. Replace them with your company fire protocol where it differs. Read the matching lessons on the Learn tab.</p><div class="row"><button class="ghost" data-go="academy">Open course notes</button></div>'}
+ // forecast
+ const fb=[];for(let i=0;i<5;i++){const v=fcVal(i);fb.push(v)}
+ let fr='';const c=curFdi();
+ if(fb[0]&&c){const d=c.v-fb[0].v;fr+=row('Today: forecast vs now',Math.round(fb[0].v)+' vs '+Math.round(c.v)+' ('+(d>0?'+':'')+Math.round(d)+')');fr+=row('Reading',Math.abs(d)<5?'In line with forecast':d>0?'Running higher than forecast':'Running lower than forecast')}
+ if(fb[0]&&fb[1]){const d=fb[1].v-fb[0].v;fr+=row('Tomorrow vs today',d>=5?'Rising ('+Math.round(fb[1].v)+')':d<=-5?'Easing ('+Math.round(fb[1].v)+')':'Similar ('+Math.round(fb[1].v)+')')}
+ if(fb.some(x=>x)){fr+=row('Next 5 days',fb.map(x=>x?Math.round(x.v):'–').join(' · '))}
+ if(L.length>=2){const f=L[0],l=L[L.length-1];const a=f.off!=null?f.off:f.own,z=l.off!=null?l.off:l.own;fr+=row('Trend today ('+hhmm(f.at)+' to '+hhmm(l.at)+')',(z-a>=0?'+':'')+Math.round(z-a))}
+ $('fc-r').innerHTML=fr||'<div><span>Enter a forecast to compare</span><span></span></div>';
+ if(cal)$('lg-r').innerHTML+=cal;
+ // log + chart
+ const lb=$('lg-list');lb.innerHTML='';
+ L.slice().reverse().forEach(e=>{const d=document.createElement('div');d.className='inc';const t=document.createElement('b');t.textContent=hhmm(e.at)+' · own '+e.own+(e.off!=null?' · official '+Math.round(e.off):'');const m=document.createElement('div');m.textContent=e.t+'°C, RH '+e.rh+'%, wind '+e.w+' km/h'+(e.note?' · '+e.note:'');const x=document.createElement('button');x.className='ghost';x.textContent='Delete';x.style.marginTop='6px';x.onclick=()=>{S.fdi=S.fdi.filter(y=>y!==e&&y.at!==e.at);save();renderAll()};d.append(t,m,x);lb.append(d)});
+ if(!L.length)lb.innerHTML='<p class="note" style="margin:0">No readings saved today.</p>';
+ const W0=300,H0=100;let svg='<svg viewBox="0 0 '+W0+' '+H0+'" width="100%" role="img" aria-label="FDI readings today">';
+ [20,45,60,75].forEach(v=>{const y=H0-6-v*(H0-12)/100;svg+='<line x1="0" x2="'+W0+'" y1="'+y+'" y2="'+y+'" stroke="#3a332a" stroke-dasharray="3 3"/><text x="2" y="'+(y-2)+'" fill="#a69b8c" font-size="8">'+v+'</text>'});
+ const X=ms=>{const d=new Date(ms);const h=d.getHours()+d.getMinutes()/60;return 22+clamp((h-6)/13,0,1)*(W0-30)};const Y=v=>H0-6-clamp(v,0,100)*(H0-12)/100;
+ const line=(arr,col)=>{if(!arr.length)return'';return '<polyline fill="none" stroke="'+col+'" stroke-width="2" points="'+arr.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')+'"/>'+arr.map(p=>'<circle cx="'+X(p[0]).toFixed(1)+'" cy="'+Y(p[1]).toFixed(1)+'" r="3" fill="'+col+'"/>').join('')};
+ svg+=line(L.map(e=>[e.at,e.own]),'#a69b8c')+line(L.filter(e=>e.off!=null).map(e=>[e.at,e.off]),'#ff7a1a')+'<text x="24" y="10" fill="#a69b8c" font-size="8">grey: own · orange: official · 06:00 to 19:00</text></svg>';
+ $('chart').innerHTML=L.length?svg:'';
+ // today tab
+ const t=$('today-alert');t.style.borderColor=A?A.lv.c:'';t.innerHTML=A?'<div><b>'+esc(A.lv.n)+'</b></div><div class="note" style="margin:0">'+esc(BEH[bIdx(A.c.v)])+'</div>':'<div class="note" style="margin:0">Alert level appears once an FDI is entered.</div>'}
+$('lg-save').onclick=()=>{const T=num('lg-t'),RH=num('lg-rh'),W=num('lg-w');if(T===null||RH===null||W===null)return toast('Enter temperature, humidity and wind');
+ const off=num('lg-off');S.fdi=S.fdi||[];S.fdi.push({at:Date.now(),t:T,rh:RH,w:W,dr:num('lg-dr')||0,own:ownFdi(T,RH,W,0),off:off,note:$('lg-note').value.trim()});
+ S.f.tmax=String(T);S.f.rh=String(RH);S.f.wind=String(W);$('tmax').value=T;$('rh').value=RH;$('wind').value=W;
+ if(off!==null){$('fdi').value=off;S.f.fdi=String(off)}
+ setF('lg-off','');setF('lg-note','');save();renderAll();toast('Reading saved')};
+function setF(id,v){$(id).value=v;S.f[id]=v}
+$('lg-copy').onclick=()=>{const L=todayLog();if(!L.length)return toast('No readings today');copy('FDI readings '+todayKey()+'\n'+L.map(e=>hhmm(e.at)+' own '+e.own+(e.off!=null?' official '+Math.round(e.off):'')+' | '+e.t+'C RH'+e.rh+'% wind '+e.w+(e.note?' | '+e.note:'')).join('\n'))};
+function buildFc(){const b=$('fc-body');b.innerHTML='';for(let i=0;i<5;i++){const d=new Date();d.setDate(d.getDate()+i);const tr=document.createElement('tr');tr.innerHTML='<td>'+(i===0?'Today':d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric'}))+'</td>'+['t','rh','w','f'].map(k=>'<td><input id="fc'+i+'-'+k+'" type="number" inputmode="decimal" aria-label="Forecast day '+i+' '+k+'"></td>').join('');b.append(tr)}}
+
+/* ---------- resources ---------- */
+const PEOPLE=k=>/Person|Crew/.test(k),WHEELS=k=>/Tanker|Vehicle/.test(k);
+function resEl(r){const d=document.createElement('div');d.className='inc';const t=document.createElement('b');t.textContent=r.name+' · '+r.kind+(r.kind==='Crew'&&r.qty>1?' ('+r.qty+')':'')+(r.team?' · '+r.team:'');
+ const s2=document.createElement('div');s2.textContent=r.status+(r.alloc?' · '+r.alloc:' · not allocated')+(r.place?' · at '+r.place:'')+(r.gps?' · '+r.gps:'');d.append(t,s2);
+ if(r.status==='Unavailable'){const u=document.createElement('div');const days=r.until?Math.ceil((new Date(r.until)-new Date(todayKey()))/864e5):null;u.className=days!==null&&days<=0?'late':'note';u.textContent=(r.reason||'No reason given')+' · '+(r.until?(days>0?'back in '+days+' day'+(days===1?'':'s')+' ('+r.until+')':'return date passed ('+r.until+'): confirm'):'no return date');d.append(u)}
+ const m2=document.createElement('small');m2.textContent='Updated '+new Date(r.at).toLocaleString('en-ZA');const row2=document.createElement('div');row2.className='row';row2.style.marginTop='6px';
+ const ed=document.createElement('button');ed.className='ghost';ed.textContent='Edit';ed.onclick=()=>{['kind','name','team','qty','status','until','reason','alloc','place','gps'].forEach(k=>setF('rs-'+k,r[k]===undefined?'':String(r[k])));scrollTo(0,0);$('rs-name').scrollIntoView()};
+ const del=document.createElement('button');del.className='ghost';del.textContent='Remove';del.onclick=()=>{S.res=S.res.filter(x=>x!==r);save();renderAll()};row2.append(ed,del);d.append(m2,row2);return d}
+function renderRes(){S.res=S.res||[];const R=S.res;const sum=$('rs-sum');const cnt={};R.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1);
+ sum.innerHTML=R.length?Object.keys(cnt).map(k=>'<span class="pill">'+esc(k)+': '+cnt[k]+'</span>').join(''):'<span class="note" style="margin:0">Nothing recorded yet.</span>';
+ const A=alertNow(),rdy=r=>/Available|Standby/.test(r.status);const rp=R.filter(r=>PEOPLE(r.kind)&&rdy(r)).reduce((a,r)=>a+(+r.qty||1),0),rt=R.filter(r=>WHEELS(r.kind)&&rdy(r)).length;const mp=num('min-p')||0,mt=num('min-t')||0,hi=A&&A.idx>=2;
+ const okp=rp>=mp,okt=rt>=mt;$('rs-risk').innerHTML='<div class="'+(!hi||(okp&&okt)?'ok2':'late2')+'"><b>'+(A?esc(A.lv.n):'No alert level yet')+'</b><div>Ready now: '+rp+' people, '+rt+' tankers/vehicles</div>'+(hi?'<div>Needed at this level: '+mp+' people, '+mt+' tankers/vehicles'+(okp&&okt?'. Requirement met.':'. <b>Below requirement.</b>')+'</div>':'<div class="note" style="margin:0">Minimums apply at Level 3 and Level 4.</div>')+'</div>';
+ const v=$('rs-view').value,box=$('rs-list');box.innerHTML='';const group=(arr,key,title)=>{const g={};arr.forEach(r=>{const k=key(r)||'No location recorded';(g[k]=g[k]||[]).push(r)});Object.keys(g).sort().forEach(k=>{const h=document.createElement('h4');h.textContent=k+' ('+g[k].length+')';box.append(h);g[k].forEach(r=>box.append(resEl(r)))});if(!arr.length)box.innerHTML='<p class="note">'+title+'</p>'};
+ if(v==='who')group(R.filter(r=>PEOPLE(r.kind)&&r.status!=='Unavailable'),r=>r.place||r.alloc,'No people recorded.');
+ else if(v==='what')group(R.filter(r=>!PEOPLE(r.kind)&&r.status!=='Unavailable'),r=>r.place||r.alloc,'No equipment recorded.');
+ else if(v==='un'){const u=R.filter(r=>r.status!=='Unavailable'&&!r.alloc);if(!u.length)box.innerHTML='<p class="note">Everything available is allocated.</p>';else{const p=u.filter(r=>PEOPLE(r.kind)),e=u.filter(r=>!PEOPLE(r.kind));[['People not allocated',p],['Equipment not allocated',e]].forEach(([h,a])=>{if(a.length){const hh=document.createElement('h4');hh.textContent=h+' ('+a.length+')';box.append(hh);a.forEach(r=>box.append(resEl(r)))}})}}
+ else if(v==='na'){const u=R.filter(r=>r.status==='Unavailable').sort((a,b)=>(a.until||'9999').localeCompare(b.until||'9999'));if(!u.length)box.innerHTML='<p class="note">Nothing marked unavailable.</p>';else u.forEach(r=>box.append(resEl(r)))}
+ else{if(!R.length)box.innerHTML='';R.slice().sort((a,b)=>b.at-a.at).forEach(r=>box.append(resEl(r)))}
+ const pts=R.map(r=>({r,g:parseGps(r.gps)})).filter(p=>p.g);const m=$('rs-map');
+ if(pts.length<1)m.innerHTML='';else{const la=pts.map(p=>p.g[0]),lo=pts.map(p=>p.g[1]);let a0=Math.min(...la),a1=Math.max(...la),o0=Math.min(...lo),o1=Math.max(...lo);const pa=Math.max((a1-a0)*0.15,0.002),po=Math.max((o1-o0)*0.15,0.002);a0-=pa;a1+=pa;o0-=po;o1+=po;
+  const W0=300,H0=170,col={Available:'#4cc38a',Standby:'#f2c14e',Deployed:'#ff7a1a',Unavailable:'#ef5b4a'};
+  m.innerHTML='<svg viewBox="0 0 '+W0+' '+H0+'" width="100%" style="background:#120f0c;border:1px solid var(--line);border-radius:10px;margin-top:10px" role="img" aria-label="Resource positions">'+pts.map(p=>{const x=(p.g[1]-o0)/(o1-o0)*(W0-20)+10,y=H0-10-(p.g[0]-a0)/(a1-a0)*(H0-20);return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="6" fill="'+(col[p.r.status]||'#a69b8c')+'"/><text x="'+(x+9).toFixed(1)+'" y="'+(y+4).toFixed(1)+'" fill="#f1ebe2" font-size="9">'+esc(p.r.name.slice(0,14))+'</text>'}).join('')+'<text x="6" y="12" fill="#a69b8c" font-size="8">North up. Relative plot, not a map. Green available · yellow standby · orange deployed · red unavailable</text></svg>'}}
+$('rs-save').onclick=()=>{const n=$('rs-name').value.trim();if(!n)return toast('Enter a name');S.res=S.res||[];const e={kind:$('rs-kind').value,name:n,team:$('rs-team').value.trim(),qty:Math.max(1,+$('rs-qty').value||1),status:$('rs-status').value,until:$('rs-until').value,reason:$('rs-reason').value.trim(),alloc:$('rs-alloc').value.trim(),place:$('rs-place').value.trim(),gps:$('rs-gps').value.trim(),farm:$('farm').value,at:Date.now()};
+ if(e.status!=='Unavailable'){e.until='';e.reason=''}
+ const i=S.res.findIndex(x=>x.name.toLowerCase()===n.toLowerCase());if(i>=0)S.res[i]=e;else S.res.push(e);['rs-name','rs-team','rs-place','rs-gps','rs-alloc','rs-reason','rs-until'].forEach(k=>setF(k,''));setF('rs-qty','1');save();renderAll();toast('Saved')};
+$('rs-view').onchange=()=>{S.f['rs-view']=$('rs-view').value;save();renderRes()};
+
+/* ---------- rain, calendar, history ---------- */
+const dk=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const offKey=i=>{const d=new Date();d.setDate(d.getDate()+i);return dk(d.getTime())};
+const orgLine=()=>[$('co').value,$('area').value,$('farm').value].filter(Boolean).join(' · ');
+const rainSum=pred=>Object.keys(S.rain||{}).filter(pred).reduce((a,k)=>a+S.rain[k],0);
+function daysSinceRain(){const ks=Object.keys(S.rain||{}).filter(k=>S.rain[k]>=5).sort();return ks.length?Math.round((new Date(todayKey())-new Date(ks[ks.length-1]))/864e5):null}
+function dayFdi(k){const L=(S.fdi||[]).filter(e=>dk(e.at)===k);return L.length?Math.max(...L.map(e=>e.off!=null?e.off:e.own)):null}
+function shiftFc(){const t=todayKey();if(!S.fcDate||S.fcDate>=t){S.fcDate=t;return}const n=Math.round((new Date(t)-new Date(S.fcDate))/864e5);for(let i=0;i<5;i++)['t','rh','w','f'].forEach(k=>{const v=i+n<5?S.f['fc'+(i+n)+'-'+k]:'';S.f['fc'+i+'-'+k]=v===undefined?'':v});S.fcDate=t}
+function snapFc(){S.fcast=S.fcast||{};for(let i=0;i<5;i++){const v=fcVal(i);if(v)S.fcast[offKey(i)]={v:Math.round(v.v),src:v.src}}}
+let calM=new Date();calM.setDate(1);let selDay=todayKey();
+function renderCal(){const y=calM.getFullYear(),m=calM.getMonth();$('cal-title').textContent=calM.toLocaleDateString('en-ZA',{month:'long',year:'numeric'});
+ const dim=new Date(y,m+1,0).getDate(),dow=(new Date(y,m,1).getDay()+6)%7;let h='<div class="cal">'+['M','T','W','T','F','S','S'].map(x=>'<b>'+x+'</b>').join('')+'<i></i>'.repeat(dow);
+ for(let d=1;d<=dim;d++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');const a=dayFdi(k),f=(S.fcast||{})[k],r=(S.rain||{})[k],fr=(S.fires||[]).some(x=>x.date===k);
+  h+='<button class="cd'+(k===selDay?' sel':'')+(k===todayKey()?' tod':'')+'" data-k="'+k+'" style="'+(a!==null?'background:'+band(a)[1]+'55;':'')+(f?'border-color:'+band(f.v)[1]:'')+'" aria-label="'+k+'"><span class="n">'+d+'</span><span>'+(a!==null?Math.round(a):'')+'</span><span>'+(r?'💧'+Math.round(r):'')+(fr?'🔥':'')+'</span></button>'}
+ $('cal-grid').innerHTML=h+'</div>';
+ const k=selDay,L=(S.fdi||[]).filter(e=>dk(e.at)===k).sort((a,b)=>a.at-b.at),f=(S.fcast||{})[k],a=dayFdi(k);let o='<div><b>'+k+'</b></div>';
+ o+=row('Actual (highest)',a===null?'no reading':Math.round(a)+' · '+band(a)[0])+row('Forecast',f?f.v+' · '+band(f.v)[0]+(f.src==='own'?' (calculated)':''):'none stored');
+ if(a!==null&&f)o+=row('Actual vs forecast',(a-f.v>0?'+':'')+Math.round(a-f.v));
+ o+=row('Rain',S.rain&&S.rain[k]!==undefined?S.rain[k]+' mm':'not recorded');
+ const fs=(S.fires||[]).filter(x=>x.date===k);o+=row('Fires',fs.length?fs.map(x=>(x.loc||'Fire')+' ('+x.status+')').join(', '):'none');
+ L.forEach(e=>{o+=row(hhmm(e.at),'own '+e.own+(e.off!=null?' · official '+Math.round(e.off):'')+' · '+e.t+'°C RH'+e.rh+'% '+e.w+' km/h')});
+ $('cal-day').innerHTML=o;
+ // history
+ const keys=Object.keys(S.fcast||{}).filter(k=>k<=todayKey()&&dayFdi(k)!==null).sort().slice(-30);const hr=$('fh-r');
+ if(keys.length<2){hr.innerHTML='<div><span>Needs at least 2 days with a forecast and a reading</span><span></span></div>';$('fh-chart').innerHTML=''}
+ else{const err=keys.map(k=>dayFdi(k)-S.fcast[k].v),mean=err.reduce((a,b)=>a+b,0)/err.length,within=err.filter(e=>Math.abs(e)<=5).length;const half=Math.floor(err.length/2),e1=err.slice(0,half),e2=err.slice(half),avg=x=>x.length?x.reduce((a,b)=>a+b,0)/x.length:0;
+  hr.innerHTML=row('Days compared',keys.length)+row('Average error (actual − forecast)',(mean>0?'+':'')+mean.toFixed(1))+row('Within ±5 points',within+' of '+keys.length)+row('Recent trend',avg(e2)-avg(e1)>3?'Forecasts getting too low':avg(e2)-avg(e1)<-3?'Forecasts getting too high':'Steady');
+  const W0=300,H0=90,X=i=>10+i*(W0-20)/Math.max(keys.length-1,1),Y=v=>H0-8-clamp(v,0,100)*(H0-16)/100;const ln=(arr,c)=>'<polyline fill="none" stroke="'+c+'" stroke-width="2" points="'+arr.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')+'"/>';
+  $('fh-chart').innerHTML='<svg viewBox="0 0 '+W0+' '+H0+'" width="100%" role="img" aria-label="Forecast against actual FDI">'+ln(keys.map(k=>S.fcast[k].v),'#a69b8c')+ln(keys.map(k=>dayFdi(k)),'#ff7a1a')+'<text x="10" y="10" fill="#a69b8c" font-size="8">grey: forecast · orange: actual · last '+keys.length+' days</text></svg>'}
+ // rain card
+ const t=todayKey(),yr=t.slice(0,4),mo=t.slice(0,7),ds=daysSinceRain(),w7=rainSum(k=>k>offKey(-7)&&k<=t);
+ $('rn-r').innerHTML=row('Today',(S.rain&&S.rain[t]!==undefined?S.rain[t]:'–')+' mm')+row('Last 7 days',w7.toFixed(1)+' mm')+row('This month',rainSum(k=>k.startsWith(mo)).toFixed(1)+' mm')+row('Year to date',rainSum(k=>k.startsWith(yr)).toFixed(1)+' mm')+row('Days since 5 mm+',ds===null?'none recorded':ds)}
+$('cal-grid').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){selDay=b.dataset.k;renderCal()}});
+$('cal-prev').onclick=()=>{calM.setMonth(calM.getMonth()-1);renderCal()};$('cal-next').onclick=()=>{calM.setMonth(calM.getMonth()+1);renderCal()};
+$('rn-save').onclick=()=>{const mm=num('rn-mm'),d=$('rn-date').value||todayKey();if(mm===null||mm<0)return toast('Enter rain in mm');S.rain=S.rain||{};S.rain[d]=mm;setF('rn-mm','');save();renderAll();toast('Rain saved')};
+
+/* ---------- plan: firebreaks, inventory, programme ---------- */
+const fbPct=b=>b.km>0?Math.min(100,Math.round(100*(b.done||0)/b.km)):0;
+function renderPlan(){S.fb=S.fb||[];S.inv=S.inv||[];
+ const tk=S.fb.reduce((a,b)=>a+(+b.km||0),0),dn=S.fb.reduce((a,b)=>a+Math.min(+b.done||0,+b.km||0),0);$('fb-bar').style.width=(tk?100*dn/tk:0)+'%';$('fb-sum').textContent=S.fb.length?dn.toFixed(1)+' of '+tk.toFixed(1)+' km done ('+(tk?Math.round(100*dn/tk):0)+'%)':'No firebreaks planned yet.';
+ const fl=$('fb-list');fl.innerHTML='';S.fb.slice().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).forEach(b=>{const p=fbPct(b),d=document.createElement('div');d.className='inc';const nx=(b.lastInsp||b.created)+(b.every||14)*864e5,od=Date.now()>nx&&p<100,k=todayKey(),status=p>=100?'Done':p>0?'In progress':'Planned',late=b.due&&b.due<k&&p<100,soon=b.due&&!late&&p<100&&new Date(b.due)-new Date(k)<14*864e5;
+  d.innerHTML='<b>'+esc(b.name)+' · '+esc(b.farm||'')+'</b><div>'+status+' · '+p+'% ('+(+b.done||0)+' of '+b.km+' km)'+(b.due?' · target '+esc(b.due):'')+'</div><div class="bar"><i style="width:'+p+'%"></i></div><div class="'+(late||od?'late':'note')+'">'+(late?'Past target date. ':soon?'Due within 14 days. ':'')+'Inspect every '+(b.every||14)+' days · '+(od?'inspection overdue':'next '+new Date(nx).toLocaleDateString('en-ZA'))+'</div>';
+  const r=document.createElement('div');r.className='row';const ins=document.createElement('button');ins.className='ghost';ins.textContent='Inspected today';ins.onclick=()=>{b.lastInsp=Date.now();save();renderAll()};const ed=document.createElement('button');ed.className='ghost';ed.textContent='Edit';ed.onclick=()=>{setF('fb-name',b.name);setF('fb-km',String(b.km));setF('fb-done',String(b.done||0));setF('fb-due',b.due||'');setF('fb-every',String(b.every||14));$('fb-name').scrollIntoView()};const del=document.createElement('button');del.className='ghost';del.textContent='Remove';del.onclick=()=>{S.fb=S.fb.filter(x=>x!==b);save();renderAll()};r.append(ins,ed,del);d.append(r);fl.append(d)});
+ const il=$('inv-list');il.innerHTML='';const bad=S.inv.filter(i=>i.cond!=='Good').length;if(S.inv.length)il.innerHTML='<p class="note">'+S.inv.length+' items · '+bad+' need attention</p>';
+ S.inv.slice().sort((a,b)=>(a.cond==='Good')-(b.cond==='Good')).forEach(i=>{const d=document.createElement('div');d.className='inc';d.innerHTML='<b>'+esc(i.name)+' × '+esc(i.qty)+'</b><div class="'+(i.cond==='Good'?'note':'late')+'">'+esc(i.cond)+(i.holder?' · '+esc(i.holder):'')+' · checked '+new Date(i.checked).toLocaleDateString('en-ZA')+'</div>';const r=document.createElement('div');r.className='row';const c=document.createElement('button');c.className='ghost';c.textContent='Checked today';c.onclick=()=>{i.checked=Date.now();save();renderAll()};const ed=document.createElement('button');ed.className='ghost';ed.textContent='Edit';ed.onclick=()=>{setF('inv-name',i.name);setF('inv-qty',String(i.qty));setF('inv-holder',i.holder||'');setF('inv-cond',i.cond);$('inv-name').scrollIntoView()};const del=document.createElement('button');del.className='ghost';del.textContent='Remove';del.onclick=()=>{S.inv=S.inv.filter(x=>x!==i);save();renderAll()};r.append(c,ed,del);d.append(r);il.append(d)});
+ if(!S.prog){S.prog=[{name:'Pump and hose drill',type:'Drill',every:30},{name:'Escape route and safety zone drill',type:'Drill',every:30},{name:'Radio check drill',type:'Drill',every:14},{name:'Crew fitness test',type:'Fitness',every:90}]}
+ const pl=$('pg-list');pl.innerHTML='';S.prog.forEach(p=>{const nx=(p.last||0)+p.every*864e5,od=!p.last||Date.now()>nx;const d=document.createElement('div');d.className='inc';d.innerHTML='<b>'+esc(p.name)+'</b> <span class="pill">'+esc(p.type)+'</span><div class="'+(od?'late':'note')+'">Every '+p.every+' days · '+(p.last?'last done '+new Date(p.last).toLocaleDateString('en-ZA')+(od?' · overdue':' · next '+new Date(nx).toLocaleDateString('en-ZA')):'never done')+'</div>';const del=document.createElement('button');del.className='ghost';del.textContent='Remove';del.style.marginTop='6px';del.onclick=()=>{S.prog=S.prog.filter(x=>x!==p);save();renderAll()};d.append(del);pl.append(d)});
+ const sel=$('dl-prog'),cur=sel.value;sel.innerHTML='';S.prog.forEach(p=>{const o=document.createElement('option');o.textContent=p.name;sel.append(o)});if(S.prog.some(p=>p.name===cur))sel.value=cur;
+ S.dlog=S.dlog||[];const dl=$('dl-list');dl.innerHTML=S.dlog.length?'':'<p class="note">No results logged yet.</p>';S.dlog.slice(0,12).forEach(e=>{const d=document.createElement('div');d.className='inc';d.innerHTML='<b>'+esc(e.name)+'</b><div>'+esc(e.who||'')+(e.result?' · '+esc(e.result):'')+'</div><small>'+new Date(e.at).toLocaleString('en-ZA')+(e.note?' · '+esc(e.note):'')+'</small>';dl.append(d)})}
+$('fb-save').onclick=()=>{const n=$('fb-name').value.trim(),km=num('fb-km');if(!n||!km)return toast('Enter name and length');S.fb=S.fb||[];const o={name:n,km,done:num('fb-done')||0,due:$('fb-due').value,every:num('fb-every')||14,farm:$('farm').value};const i=S.fb.findIndex(x=>x.name.toLowerCase()===n.toLowerCase());if(i>=0)Object.assign(S.fb[i],o);else S.fb.push(Object.assign(o,{created:Date.now(),lastInsp:Date.now()}));['fb-name','fb-km','fb-done','fb-due'].forEach(k=>setF(k,''));save();renderAll();toast('Saved')};
+$('inv-save').onclick=()=>{const n=$('inv-name').value.trim();if(!n)return toast('Enter an item');S.inv=S.inv||[];const o={name:n,qty:num('inv-qty')||1,holder:$('inv-holder').value.trim(),cond:$('inv-cond').value,checked:Date.now()};const i=S.inv.findIndex(x=>x.name.toLowerCase()===n.toLowerCase()&&(x.holder||'')===o.holder);if(i>=0)S.inv[i]=o;else S.inv.push(o);['inv-name','inv-holder'].forEach(k=>setF(k,''));setF('inv-qty','1');setF('inv-cond','Good');save();renderAll();toast('Saved')};
+$('pg-add').onclick=()=>{const n=$('pg-name').value.trim();if(!n)return toast('Enter a name');S.prog=S.prog||[];S.prog.push({name:n,type:$('pg-type').value,every:num('pg-every')||30});setF('pg-name','');save();renderAll()};
+$('dl-save').onclick=()=>{const n=$('dl-prog').value;if(!n)return toast('Add a programme item first');const p=(S.prog||[]).find(x=>x.name===n);if(p)p.last=Date.now();S.dlog=S.dlog||[];S.dlog.unshift({at:Date.now(),name:n,who:$('dl-who').value.trim(),result:$('dl-result').value.trim(),note:$('dl-note').value.trim()});['dl-who','dl-result','dl-note'].forEach(k=>setF(k,''));save();renderAll();toast('Result saved')};
+$('bk-copy').onclick=()=>{const t=JSON.stringify(S);$('bk-box').value=t;copy(t)};
+$('bk-restore').onclick=()=>{try{const o=JSON.parse($('bk-box').value);if(!o||typeof o!=='object')throw 0;if(!confirm('Replace all data on this device with the backup?'))return;S=Object.assign({f:{},checks:{},inc:[]},o);save();location.reload()}catch(e){toast('That is not a valid backup')}};
+
+/* ---------- position and progress tracker, human resources ---------- */
+const TSTAT=['At standby quarters','Enroute','In position','Delayed','Returning'],TACT=['Enroute','Delayed','Returning'];
+const hmNorm=s=>{const out=[],re=/(\d{1,2})\s*[h:.]?\s*(\d{2})/g;let m;while((m=re.exec(s||''))){const h=+m[1],mi=+m[2];if(h<24&&mi<60)out.push(String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0'))}return out};
+const tsOf=(date,hm)=>{if(!hm||!date)return null;const a=date.split('-').map(Number),b=hm.split(':').map(Number);return new Date(a[0],a[1]-1,a[2],b[0],b[1]).getTime()};
+const trkLive=u=>u.date===todayKey()&&TACT.includes(u.status);
+function trkCleared(u,T){const tt=tsOf(u.date,T),L=tsOf(u.date,u.left)||0;return (u.log||[]).some(l=>l.at>=Math.max(L,tt-10*60000))}
+function trkDue(u){const now=Date.now();return (u.checks||[]).filter(T=>tsOf(u.date,T)<=now&&!trkCleared(u,T))}
+function trkReminders(out){const now=Date.now();(S.trk||[]).forEach(u=>{if(!trkLive(u))return;
+ trkDue(u).forEach(T=>out.push({late:true,t:'Check how far: '+u.unit+(u.to?' to '+u.to:'')+' (check due '+T+', no check-in)'}));
+ const E=tsOf(u.date,u.eta);if(E&&now>E)out.push({late:true,t:u.unit+' not in position, expected '+u.eta+(u.to?' at '+u.to:'')});
+ (u.checks||[]).forEach(T=>{const tt=tsOf(u.date,T);if(tt>now&&tt-now<10*60000&&!trkCleared(u,T))out.push({late:false,t:'Check '+u.unit+' at '+T+' ('+Math.ceil((tt-now)/60000)+' min)'})})})}
+function renderTrack(){S.trk=S.trk||[];const now=Date.now(),t0=todayKey();
+ const names=[...new Set((S.res||[]).map(r=>r.name).concat((S.hr||[]).map(h=>h.name)))];$('tk-list-dl').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');
+ const box=$('tk-list');box.innerHTML='';if(!S.trk.length)box.innerHTML='<p class="note">No positions tracked yet.</p>';
+ S.trk.slice().sort((a,b)=>(trkLive(b)-trkLive(a))||((tsOf(a.date,a.eta)||9e15)-(tsOf(b.date,b.eta)||9e15))).forEach(u=>{
+  const d=document.createElement('div');d.className='inc';const L=tsOf(u.date,u.left),E=tsOf(u.date,u.eta),live=trkLive(u);
+  let h='<b>'+esc(u.unit)+' · '+esc(u.status)+'</b><div>'+esc(u.from||'')+(u.to?' → '+esc(u.to):'')+'</div>';
+  if(u.left||u.eta)h+='<div class="note">'+(u.left?'Left '+u.left:'')+(u.left&&u.eta?' · ':'')+(u.eta?'expected in position '+u.eta:'')+(u.date!==t0?' · '+u.date+' (old)':'')+'</div>';
+  if(live&&L&&E&&E>L){const f=clamp((now-L)/(E-L),0,1),late=now>E;h+='<div class="bar"><i style="width:'+Math.round(f*100)+'%;'+(late?'background:var(--bad)':'')+'"></i></div><div class="'+(late?'late':'note')+'">'+(now<L?'Not left yet, due '+u.left:late?'Overdue by '+fmtMin((now-E)/60000):'Expected about '+Math.round(f*100)+'% of the way · '+fmtMin((E-now)/60000)+' to go')+'</div>'}
+  if((u.checks||[]).length){h+='<div style="margin-top:6px">'+u.checks.map(T=>{const tt=tsOf(u.date,T),cl=trkCleared(u,T),dn=live&&tt<=now&&!cl,ex=(L&&E&&E>L)?Math.round(clamp((tt-L)/(E-L),0,1)*100):null;return '<span class="pill tkpill '+(cl?'ok':'')+'" style="'+(dn?'color:var(--bad);border-color:var(--bad)':'')+'">'+T+(cl?' ✓ checked in':dn?' CHECK NOW':' check'+(ex!==null?' (~'+ex+'% by then)':''))+'</span>'}).join('')+'</div>'}
+  const lg=(u.log||[]).slice(-1)[0];h+=lg?'<div class="note">Last check-in '+hhmm(lg.at)+(lg.note?' · '+esc(lg.note):'')+'</div>':(live?'<div class="note">No check-in yet</div>':'');
+  d.innerHTML=h;const r=document.createElement('div');r.className='row';
+  const sel=document.createElement('select');sel.className='sel2';TSTAT.forEach(o=>{const op=document.createElement('option');op.textContent=o;if(o===u.status)op.selected=true;sel.append(op)});
+  const note=document.createElement('input');note.placeholder='Position / note';note.style.flex='1 1 120px';
+  const ci=mkBtn('Checked in',()=>{u.status=sel.value;if(TACT.includes(u.status)&&!u.left){u.left=hhmm(Date.now());u.date=t0}u.log=u.log||[];u.log.push({at:Date.now(),note:note.value.trim(),status:u.status});save();renderAll();toast('Check-in logged')});
+  const ed=mkBtn('Edit',()=>{setF('tk-unit',u.unit);setF('tk-status',u.status);setF('tk-from',u.from||'');setF('tk-to',u.to||'');setF('tk-left',u.left||'');setF('tk-eta',u.eta||'');setF('tk-checks',(u.checks||[]).join(', '));$('tk-unit').scrollIntoView()},1);
+  const del=mkBtn('Remove',()=>{S.trk=S.trk.filter(x=>x!==u);save();renderAll()},1);
+  r.append(sel,note,ci,ed,del);d.append(r);box.append(d)});
+ const today=S.trk.filter(u=>u.date===t0);$('tk-today').hidden=!today.length;
+ $('tk-today-b').innerHTML=today.map(u=>{const lv=trkLive(u),due=lv&&trkDue(u).length>0,E=tsOf(u.date,u.eta),od=lv&&E&&now>E;return '<div class="'+(due||od?'late2':'ok2')+'" style="margin:6px 0"><b>'+esc(u.unit)+'</b> · '+esc(u.status)+(u.to?' to '+esc(u.to):'')+(u.eta?' · expected '+u.eta:'')+(due?'<div class="late">Check how far now</div>':od?'<div class="late">Overdue</div>':'')+'</div>'}).join('')}
+$('tk-save').onclick=()=>{const n=$('tk-unit').value.trim();if(!n)return toast('Enter a unit or person');S.trk=S.trk||[];
+ const u={unit:n,status:$('tk-status').value,from:$('tk-from').value.trim(),to:$('tk-to').value.trim(),left:$('tk-left').value,eta:$('tk-eta').value,checks:hmNorm($('tk-checks').value),date:todayKey(),log:[]};
+ const i=S.trk.findIndex(x=>x.unit.toLowerCase()===n.toLowerCase());if(i>=0){u.log=S.trk[i].log||[];S.trk[i]=u}else S.trk.push(u);
+ ['tk-unit','tk-from','tk-to','tk-left','tk-eta','tk-checks'].forEach(k=>setF(k,''));setF('tk-status','At standby quarters');save();renderAll();toast('Saved')};
+$('tk-ex').onclick=()=>{setF('tk-unit','KYK');setF('tk-status','Enroute');setF('tk-from','Standby quarters');setF('tk-to','Code Red point');setF('tk-left','12:00');setF('tk-eta','12:30');setF('tk-checks','12:20, 12:40');save()};
+function renderHr(){S.hr=S.hr||[];const L=S.hr,teams={};L.forEach(h=>{const k=h.team||'No team';(teams[k]=teams[k]||[]).push(h)});
+ $('hr-teams').innerHTML=Object.keys(teams).filter(k=>k!=='No team').map(k=>'<option value="'+esc(k)+'">').join('');
+ $('hr-sum').innerHTML=L.length?'<span class="pill ok">Total: '+L.length+'</span>'+Object.keys(teams).sort().map(k=>'<span class="pill">'+esc(k)+': '+teams[k].length+'</span>').join(''):'<span class="note" style="margin:0">No people added yet.</span>';
+ const box=$('hr-list');box.innerHTML='';Object.keys(teams).sort().forEach(k=>{const hh=document.createElement('h4');hh.textContent=k+' ('+teams[k].length+')';box.append(hh);teams[k].slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{const d=document.createElement('div');d.className='inc';const t=document.createElement('b');t.textContent=p.name;const s=document.createElement('div');s.className='note';s.textContent=p.role||'No role';const r=document.createElement('div');r.className='row';r.style.marginTop='6px';
+  r.append(mkBtn('Edit',()=>{setF('hr-name',p.name);setF('hr-role',p.role||'');setF('hr-team',p.team||'');$('hr-name').scrollIntoView()},1),mkBtn('Remove',()=>{S.hr=S.hr.filter(x=>x!==p);save();renderAll()},1));d.append(t,s,r);box.append(d)})})}
+$('hr-save').onclick=()=>{const n=$('hr-name').value.trim();if(!n)return toast('Enter a name');S.hr=S.hr||[];const o={name:n,role:$('hr-role').value.trim(),team:$('hr-team').value.trim()};const i=S.hr.findIndex(x=>x.name.toLowerCase()===n.toLowerCase());if(i>=0)S.hr[i]=o;else S.hr.push(o);setF('hr-name','');setF('hr-role','');save();renderAll();toast('Saved')};
+setInterval(()=>{try{const a=document.activeElement;if(a&&a.closest&&a.closest('#tk-list'))return;renderTrack();renderToday()}catch(e){}},30000);
+
+/* ---------- in-app weather and ratings chart ---------- */
+const WXP={'Sabie':[-25.10,30.78],'Graskop':[-24.93,30.83],'Hazyview':[-25.05,31.13],'Lydenburg':[-25.10,30.46],'Nelspruit':[-25.47,30.97],'Pilgrims Rest':[-24.92,30.75],'Bushbuckridge':[-24.82,31.15]};
+const DIRS=['N','NE','E','SE','S','SW','W','NW'],dirName=d=>DIRS[Math.round((((d%360)+360)%360)/45)%8],n0=v=>v==null?'–':Math.round(v);
+const wxArrow=from=>'<svg viewBox="0 0 24 24" width="20" height="20" style="transform:rotate('+((from+180)%360)+'deg);vertical-align:middle" aria-hidden="true"><path d="M12 2L18 14H13V22H11V14H6Z" fill="#f2c14e"/></svg>';
+function wxFdi(i){const w=S.wx;if(!w||dk(w.at)!==todayKey())return null;const d=w.day,t=d.temperature_2m_max[i],rh=d.relative_humidity_2m_min[i],ws=d.wind_speed_10m_max[i];if(t==null||rh==null||ws==null)return null;return ownFdi(t,rh,ws,i)}
+const fdiCell=v=>v===null?'–':'<span style="background:'+band(v)[1]+';color:#111;border-radius:6px;padding:1px 6px;font-weight:700">'+v+'</span>';
+async function getWx(){const p=$('wx-place').value,c=WXP[p];if(!c)return;$('wx-msg').textContent='Loading...';
+ try{const u='https://api.open-meteo.com/v1/forecast?latitude='+c[0]+'&longitude='+c[1]+'&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&daily=temperature_2m_max,relative_humidity_2m_min,wind_speed_10m_max,wind_direction_10m_dominant,precipitation_sum&timezone=Africa%2FJohannesburg&forecast_days=5';
+  const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();if(!j.current||!j.daily)throw 0;S.wx={place:p,at:Date.now(),cur:j.current,day:j.daily};save();renderAll();toast('Weather updated')}
+ catch(e){const off=!navigator.onLine;$('wx-msg').textContent=S.wx?(off?'Offline. Showing the last saved weather.':'Could not refresh the weather. Showing the last saved figures.'):(off?'Offline and no saved weather yet. Enter it by hand below.':'The weather could not be loaded. This copy of the app is not allowed to contact weather websites. The installed Android app and the hosted web app can. Or enter the figures by hand below.');if(!S.wx)$('wx-man').open=true;renderWx()}}
+function renderWx(){const w=S.wx;if(!w){$('wx-cur').innerHTML='';$('wx-days').innerHTML='';$('wx-act').hidden=true;if(!$('wx-msg').textContent)$('wx-msg').textContent='Tap Get weather to load the forecast.';return}
+ const c=w.cur,dd=w.day;if($('wx-msg').textContent==='Loading...'||$('wx-msg').textContent.startsWith('Tap Get'))$('wx-msg').textContent='';
+ $('wx-cur').innerHTML='<div class="res">'+row('Place',esc(w.place))+row('Now',n0(c.temperature_2m)+'°C, humidity '+n0(c.relative_humidity_2m)+'%')+row('Wind',wxArrow(c.wind_direction_10m)+' '+n0(c.wind_speed_10m)+' km/h from '+dirName(c.wind_direction_10m)+', blowing to '+dirName(c.wind_direction_10m+180))+(wxFdi(0)===null?'':row('FDI today (calculated)',wxFdi(0)+' · '+band(wxFdi(0))[0]))+row('Updated',hhmm(w.at)+(dk(w.at)===todayKey()?'':' ('+dk(w.at)+')'))+'</div>';
+ $('wx-days').innerHTML='<table class="fc"><thead><tr><th>Day</th><th>Max °C</th><th>Min RH</th><th>Wind km/h</th><th>Rain mm</th><th>FDI</th></tr></thead><tbody>'+dd.time.map((t,i)=>'<tr><td>'+(i===0?'Today':new Date(t+'T12:00').toLocaleDateString('en-ZA',{weekday:'short',day:'numeric'}))+'</td><td>'+n0(dd.temperature_2m_max[i])+'</td><td>'+n0(dd.relative_humidity_2m_min[i])+'%</td><td>'+wxArrow(dd.wind_direction_10m_dominant[i])+' '+n0(dd.wind_speed_10m_max[i])+' '+dirName(dd.wind_direction_10m_dominant[i])+'</td><td>'+(dd.precipitation_sum[i]==null?'–':dd.precipitation_sum[i].toFixed(1))+'</td><td>'+fdiCell(wxFdi(i))+'</td></tr>').join('')+'</tbody></table>';
+ $('wx-act').hidden=false}
+$('wx-go').onclick=getWx;
+$('wm-go').onclick=()=>{const t=parseFloat($('wm-t').value),rh=parseFloat($('wm-rh').value),w=parseFloat($('wm-w').value);if(!isFinite(t)||!isFinite(rh)||!isFinite(w)){toast('Enter temperature, humidity and wind');return}const r=parseFloat($('wm-r').value),deg=DIRS.indexOf($('wm-d').value)*45,d0=new Date(),tk=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0')+'-'+String(d0.getDate()).padStart(2,'0');
+ S.wx={place:$('wx-place').value+' (by hand)',at:Date.now(),manual:1,cur:{temperature_2m:t,relative_humidity_2m:rh,wind_speed_10m:w,wind_direction_10m:deg},day:{time:[tk],temperature_2m_max:[t],relative_humidity_2m_min:[rh],wind_speed_10m_max:[w],wind_direction_10m_dominant:[deg],precipitation_sum:[isFinite(r)?r:0]}};$('wx-msg').textContent='';save();renderAll();toast('Weather saved')};
+$('wx-use').onclick=()=>{const w=S.wx;if(!w)return;const d=w.day,set=(id,v)=>{if(v!=null)setF(id,String(Math.round(v)))};set('tmax',d.temperature_2m_max[0]);set('rh',d.relative_humidity_2m_min[0]);set('wind',d.wind_speed_10m_max[0]);if(d.precipitation_sum[0]!=null)setF('rain',String(d.precipitation_sum[0]));save();renderAll();toast('Daily status filled')};
+$('wx-fc').onclick=()=>{const w=S.wx;if(!w)return;const d=w.day,set=(id,v)=>{if(v!=null)setF(id,String(Math.round(v)))};for(let i=0;i<5;i++){set('fc'+i+'-t',d.temperature_2m_max[i]);set('fc'+i+'-rh',d.relative_humidity_2m_min[i]);set('fc'+i+'-w',d.wind_speed_10m_max[i])}snapFc();save();renderAll();toast('FDI forecast filled')};
+function renderRatings(){const box=$('rt-chart');if(!box)return;const R=[[0,'0 - 20'],[21,'21 - 45'],[46,'46 - 60'],[61,'61 - 75'],[76,'76+']];box.innerHTML='';
+ R.forEach((r,i)=>{const b=band(r[0]),nm=b[0].split(' · '),lv=LV[i<=1?0:i-1];const d=document.createElement('details');d.style.borderColor=b[1];
+  const sm=document.createElement('summary');sm.className='rtsum';sm.style.cssText='display:flex;align-items:center;gap:12px';
+  sm.innerHTML='<span style="width:44px;height:44px;border-radius:50%;background:'+b[1]+';display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-7 1 1 2 2 3 4 1-3 0-6 0-9z" fill="#fff"/></svg></span><span><b style="font-size:17px">'+esc(nm[0])+'</b><br><span class="note">'+r[1]+' : '+esc(nm[1])+'</span></span>';
+  const w=document.createElement('div');w.innerHTML='<p style="margin:0 0 8px">'+esc(BEH[i])+'</p><h4 style="margin-top:6px">Actions</h4><ul style="margin:0;padding-left:20px">'+lv.act.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="note">Take the FDI about every '+(lv.every>=60?(lv.every/60)+' h':lv.every+' min')+'. Replace these with your company protocol where it differs.</p>';
+  d.append(sm,w);box.append(d)})}
+renderRatings();
+
+/* ---------- tips ---------- */
+const TIPS=['Keep informed on fire weather conditions and forecasts. Check the FDI before you start work.','Know what the fire is doing at all times. If you cannot see the main fire, stay in contact with someone who can.','Plan at least two escape routes and tell everyone where they are.','A safety zone should be at least four times the maximum flame height from the flames, more with wind or slope.','Post a lookout whenever there is possible danger.','Lower relative humidity means more spotting. Watch for spot fires across the line on dry afternoons.','Fire runs faster uphill. Do not build line downhill with fire below you.','Anchor your control line to a barrier such as a road or dam so the fire cannot flank you.','Do not attack the head of a fast fire head-on. Work the flanks from an anchor point.','Read the smoke colour at size-up. It tells you what fuel is burning.','Clean control lines to mineral soil and remove low hanging limbs on both sides.','Make control lines no wider than necessary.','Give clear instructions and make sure they are understood.','Test radios before you leave the base, not at the fire.','Check tanker water, pump fuel and hoses every morning.','Wind that increases or changes direction is a warning sign. Update your lookouts.','Hotter and drier weather means more intense fires. Re-assess your plan.','Rolling logs and rocks can start fires below you on a hillside.','Never take a nap near the fire line.','Mop up near control lines until the edge is cold.','Size-up is continuous. Update it as the fire, weather and resources change.','Radiation can pre-heat fuel across a control line, so widen the line where flames will be tall.','Backfires burn slowly and are very controllable. A blackline is the safest anchor.','In strip headfire the closer the strips the hotter the fire.','Safety is always the highest priority. If it is not safe, delay or withdraw.','Awareness has two parts: situational awareness and fire safety awareness.','Observe, assess, anticipate, prepare, act. Repeat as conditions change.','Be alert, keep calm, think clearly and act decisively.','Maintain control of your crew at all times. Do a head count.','Report your arrival time. Response time is a measure that helps improve the next response.'];
+let tipOff=0;
+function renderTip(){const d=new Date();const doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);$('tip').textContent=TIPS[(doy+tipOff)%TIPS.length]}
+$('tip-n').onclick=()=>{tipOff++;renderTip()};
+
+/* ---------- quick topic search ---------- */
+$('q').addEventListener('input',()=>{const q=$('q').value.trim().toLowerCase(),box=$('sr');if(q.length<2){box.style.display='none';box.innerHTML='';return}
+ const hits=[];LESSONS.forEach((l,i)=>{const hay=(l[0]+' '+l[1].join(' ')).toLowerCase();if(hay.includes(q)){const b=l[1].find(x=>x.toLowerCase().includes(q))||l[1][0];hits.push([i,l[0],b])}});
+ box.style.display='block';box.innerHTML='';
+ if(!hits.length){box.innerHTML='<div class="note" style="padding:10px;margin:0">No lessons match.</div>';return}
+ hits.slice(0,8).forEach(h=>{const b=document.createElement('button');b.textContent=h[1];const s2=document.createElement('small');s2.textContent=h[2].length>110?h[2].slice(0,110)+'...':h[2];b.append(s2);b.onclick=()=>{box.style.display='none';$('q').value='';acMode='learn';go('academy');renderAcademy();const d=document.querySelector('#ac-body details[data-i="'+h[0]+'"]');if(d){d.open=true;d.scrollIntoView({block:'start'})}};box.append(b)})});
+
+
+/* ===== academy v2: illustrations, scenarios, tests, simulations ===== */
+const K={fire:'#ff7a1a',fl:'#f2c14e',g:'#4cc38a',r:'#ef5b4a',m:'#a69b8c',t:'#f1ebe2',blk:'#3a332a',bg:'#120f0c',gr:'#2d4a2b'};
+const sv=(w,h,label,body)=>'<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+label+'" font-family="system-ui,sans-serif" font-size="10" fill="'+K.t+'">'+body+'</svg>';
+const fl=(x,y,sc)=>'<g transform="translate('+x+' '+y+') scale('+(sc||1)+')"><path d="M0 0C-9 -6 -7 -17 0 -28C7 -17 9 -6 0 0Z" fill="'+K.fire+'"/><path d="M0 0C-4 -3 -3 -10 0 -15C3 -10 4 -3 0 0Z" fill="'+K.fl+'"/></g>';
+const ar=(x1,y1,x2,y2,c,w)=>{const a=Math.atan2(y2-y1,x2-x1),h=6;return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+(w||2)+'"/><path d="M'+x2+' '+y2+'L'+(x2-h*Math.cos(a-.5))+' '+(y2-h*Math.sin(a-.5))+'L'+(x2-h*Math.cos(a+.5))+' '+(y2-h*Math.sin(a+.5))+'Z" fill="'+c+'"/>'};
+const tx=(x,y,t,c,a)=>'<text x="'+x+'" y="'+y+'" fill="'+(c||K.t)+'" text-anchor="'+(a||'middle')+'">'+t+'</text>';
+const tree=(x,y,burn)=>'<rect x="'+(x-2)+'" y="'+y+'" width="4" height="18" fill="#6b4f2a"/><circle cx="'+x+'" cy="'+(y-4)+'" r="11" fill="'+(burn?K.fire:K.gr)+'"/>';
+const ILL={
+fireTypes:sv(300,120,'Sub-surface, surface and crown fire',
+ '<rect x="4" y="70" width="92" height="46" fill="#2a231b"/><rect x="4" y="94" width="92" height="9" fill="'+K.fire+'" opacity=".7"/>'+tx(50,64,'Under the surface')+tx(50,114,'Sub-surface',K.m)+
+ '<rect x="104" y="84" width="92" height="32" fill="#2a231b"/>'+fl(122,84,.8)+fl(140,84,1)+fl(158,84,.7)+fl(176,84,.9)+tx(150,74,'On the ground')+tx(150,112,'Surface',K.m)+
+ '<rect x="204" y="96" width="92" height="20" fill="#2a231b"/>'+tree(222,62,1)+tree(250,58,1)+tree(278,62,1)+ar(222,40,278,40,K.r,2)+tx(250,30,'Tree top to tree top')+tx(250,112,'Crown',K.m)),
+parts:sv(300,150,'Parts of a fire',
+ '<ellipse cx="140" cy="78" rx="78" ry="42" fill="'+K.blk+'" stroke="'+K.fire+'" stroke-width="3"/><path d="M200 105 l28 18 l-6 -24z" fill="'+K.blk+'" stroke="'+K.fire+'" stroke-width="2"/><circle cx="130" cy="82" r="9" fill="'+K.gr+'"/><path d="M205 62 l-22 6 l22 6z" fill="'+K.gr+'"/>'+
+ ar(10,22,60,22,K.fl,3)+tx(34,14,'Wind',K.fl)+tx(248,78,'Head',K.fire)+tx(30,80,'Heel',K.m)+tx(140,28,'Flank',K.m)+tx(140,132,'Flank',K.m)+tx(254,128,'Finger',K.fire)+tx(170,56,'Pocket',K.g)+tx(130,100,'Island',K.g)),
+heat:sv(300,120,'Conduction, convection and radiation',
+ '<rect x="10" y="46" width="34" height="22" fill="'+K.r+'"/><rect x="44" y="46" width="34" height="22" fill="'+K.m+'"/>'+ar(20,36,70,36,K.fl,2)+tx(44,92,'Conduction')+tx(44,106,'touching fuel',K.m)+
+ fl(150,92,1.2)+ar(142,60,142,20,K.fl,2)+ar(160,62,166,14,K.fl,2)+'<circle cx="176" cy="26" r="2.5" fill="'+K.fl+'"/><circle cx="184" cy="16" r="2" fill="'+K.fl+'"/>'+tx(150,108,'Convection')+tx(150,120,'hot air, embers',K.m)+
+ fl(236,92,1.2)+'<path d="M252 50 q6 -6 12 0 t12 0M252 64 q6 -6 12 0 t12 0M252 78 q6 -6 12 0 t12 0" fill="none" stroke="'+K.fl+'" stroke-width="2"/><rect x="284" y="42" width="10" height="46" fill="'+K.gr+'"/>'+tx(250,108,'Radiation')+tx(250,120,'heat through space',K.m)),
+slope:sv(300,140,'Fire spreads faster upslope',
+ '<polygon points="0,130 300,130 300,30 0,125" fill="#2a231b"/><polygon points="0,125 300,30 300,34 0,130" fill="'+K.gr+'"/>'+fl(40,112,1.3)+fl(60,106,1)+ar(70,100,230,52,K.r,3)+tx(190,40,'Fast upslope',K.r)+ar(60,122,10,124,K.g,1.5)+tx(50,138,'slower downslope',K.g)+'<circle cx="150" cy="75" r="4" fill="'+K.fl+'"/>'+ar(152,80,120,98,K.fl,1)+tx(236,100,'Rolling debris',K.m)+tx(236,112,'lights fuel below',K.m)),
+laces:sv(300,120,'Safety zone distance',
+ '<rect x="0" y="96" width="300" height="24" fill="#2a231b"/>'+fl(36,96,2.2)+'<line x1="14" y1="96" x2="14" y2="34" stroke="'+K.fl+'" stroke-width="2"/><line x1="10" y1="34" x2="18" y2="34" stroke="'+K.fl+'" stroke-width="2"/>'+tx(12,28,'H',K.fl)+ar(36,84,176,84,K.m,2)+tx(106,76,'at least 4 × H',K.fl)+'<rect x="180" y="60" width="104" height="36" rx="6" fill="'+K.g+'" opacity=".3" stroke="'+K.g+'" stroke-width="2"/>'+tx(232,82,'Safety zone',K.g)+tx(150,114,'H = maximum flame height. Add more distance for wind or slope.',K.m)),
+control:sv(300,120,'Control line cross-section',
+ '<rect x="0" y="92" width="300" height="28" fill="#2a231b"/><rect x="104" y="92" width="92" height="10" fill="#9b7b4f"/><rect x="0" y="86" width="104" height="6" fill="'+K.gr+'"/><rect x="196" y="86" width="104" height="6" fill="'+K.gr+'"/>'+tree(40,40,0)+tree(70,44,0)+tree(230,40,0)+tree(264,44,0)+tx(150,84,'Bare mineral soil',K.fl)+tx(150,114,'No wider than necessary',K.m)+tx(150,30,'Remove low hanging limbs on both sides',K.m)),
+ign1:sv(300,120,'Headfire, flankfire, backfire',
+ [['Headfire',8,'M0 0'],['Flank fire',108],['Backfire',208]].map((p,i)=>{const x=p[1];return '<rect x="'+x+'" y="20" width="84" height="60" fill="'+K.gr+'" opacity=".35"/>'+ar(x+4,12,x+34,12,K.fl,1.5)+'<line x1="'+(x+42)+'" y1="26" x2="'+(x+42)+'" y2="74" stroke="'+K.fire+'" stroke-width="4"/>'+(i===0?ar(x+46,50,x+80,50,K.r,3):i===1?ar(x+42,30,x+42,6,K.r,2.5):ar(x+38,50,x+8,50,K.g,1.5))+tx(x+42,98,p[0])+tx(x+42,112,i===0?'with the wind: fast':i===1?'sideways: moderate':'into the wind: slow',K.m)}).join('')),
+ign2:sv(300,120,'Strip headfire and chevron',
+ ar(8,12,40,12,K.fl,1.5)+tx(26,24,'Wind',K.fl)+[40,70,100].map((x,i)=>'<line x1="'+x+'" y1="34" x2="'+x+'" y2="82" stroke="'+K.fire+'" stroke-width="4" opacity="'+(1-i*.25)+'"/>').join('')+ar(46,58,60,58,K.r,1.5)+ar(76,58,90,58,K.r,1.5)+tx(70,100,'Strip headfire')+tx(70,113,'closer strips = hotter',K.m)+
+ '<polyline points="250,40 200,58 250,76" fill="none" stroke="'+K.fire+'" stroke-width="4" transform="translate(-10 0)"/>'.replace('250,40 200,58 250,76','240,36 190,58 240,80')+ar(262,58,226,58,K.fl,1.5)+tx(220,100,'Chevron (V)')+tx(220,113,'strong convection column',K.m)),
+ign3:sv(300,120,'Ring fire and centre ignition',
+ '<rect x="20" y="20" width="100" height="60" fill="none" stroke="'+K.fire+'" stroke-width="4"/>'+ar(26,50,50,50,K.r,1.5)+ar(114,50,90,50,K.r,1.5)+ar(70,26,70,42,K.r,1.5)+ar(70,74,70,58,K.r,1.5)+tx(70,100,'Ring fire')+tx(70,113,'burns inwards, intense centre',K.m)+
+ '<rect x="180" y="20" width="100" height="60" fill="'+K.gr+'" opacity=".35"/><circle cx="230" cy="50" r="5" fill="'+K.fire+'"/>'+ar(236,50,264,50,K.r,1.5)+ar(224,50,196,50,K.r,1.5)+ar(230,44,230,28,K.r,1.5)+ar(230,56,230,72,K.r,1.5)+tx(230,100,'Centre ignition')+tx(230,113,'spreads outwards',K.m)),
+sc_down:sv(300,140,'Crew building line downhill with fire below',
+ '<polygon points="0,30 300,120 300,140 0,140" fill="#2a231b"/><polygon points="0,30 300,120 300,124 0,34" fill="'+K.gr+'"/><circle cx="70" cy="50" r="5" fill="'+K.t+'"/><circle cx="86" cy="55" r="5" fill="'+K.t+'"/><circle cx="102" cy="60" r="5" fill="'+K.t+'"/>'+ar(110,64,150,76,K.fl,2)+tx(120,52,'Crew line',K.fl,'start')+fl(220,112,1.4)+fl(240,116,1.2)+fl(262,119,1)+ar(235,100,180,80,K.r,2.5)+tx(238,92,'Fire below, runs upslope',K.r)),
+sc_wind:sv(300,140,'Wind shift and spot fires',
+ '<rect x="0" y="0" width="120" height="140" fill="'+K.blk+'"/><rect x="120" y="0" width="180" height="140" fill="'+K.gr+'" opacity=".5"/>'+tx(60,16,'The black (burnt)',K.m)+'<rect x="20" y="86" width="64" height="30" rx="5" fill="'+K.g+'" opacity=".3" stroke="'+K.g+'" stroke-width="2"/>'+tx(52,105,'Safety zone',K.g)+'<circle cx="132" cy="70" r="5" fill="'+K.t+'"/><circle cx="144" cy="64" r="5" fill="'+K.t+'"/>'+tx(150,52,'Crew',K.t)+ar(280,20,220,36,K.m,1.5)+ar(280,30,200,70,K.r,2.5)+tx(250,16,'Wind swings toward crew',K.r)+'<circle cx="170" cy="100" r="3" fill="'+K.fire+'"/><circle cx="196" cy="112" r="3" fill="'+K.fire+'"/><circle cx="224" cy="92" r="3" fill="'+K.fire+'"/>'+tx(210,130,'Spot fires',K.fire)+ar(128,76,90,98,K.g,2)),
+sc_front:sv(300,140,'Head, flanks and anchor point',
+ '<rect x="0" y="116" width="300" height="10" fill="#9b7b4f"/>'+tx(40,136,'Road: anchor point',K.m)+'<path d="M20 112 C20 40 120 30 190 78 C120 112 70 118 20 112Z" fill="'+K.blk+'" stroke="'+K.fire+'" stroke-width="3"/>'+fl(196,78,1.7)+fl(180,74,1.4)+ar(130,26,190,60,K.r,3)+tx(236,56,'Head: fast and intense',K.r)+'<circle cx="228" cy="86" r="5" fill="'+K.t+'"/><line x1="222" y1="80" x2="234" y2="92" stroke="'+K.r+'" stroke-width="3"/>'+tx(250,104,'Not here',K.r)+'<circle cx="60" cy="108" r="5" fill="'+K.t+'"/><circle cx="76" cy="108" r="5" fill="'+K.t+'"/>'+ar(84,106,120,100,K.g,2)+tx(98,128,'Work the flank from the anchor',K.g)),
+sc_smoke:sv(300,140,'First on scene: size up',
+ '<polygon points="0,110 90,80 170,100 300,70 300,140 0,140" fill="#2a231b"/><path d="M200 74 C180 50 220 40 196 18 C230 30 240 10 250 0 C250 30 270 40 240 60 C250 70 226 76 200 74Z" fill="#5b524a"/>'+fl(210,78,1.2)+'<circle cx="60" cy="96" r="5" fill="'+K.t+'"/>'+ar(68,92,130,60,K.fl,1.5)+tx(70,124,'Safe vantage point',K.fl)+tx(246,100,'Smoke colour = fuel',K.m)),
+sc_spots:sv(300,140,'Spot fires across a control line',
+ '<rect x="0" y="0" width="120" height="140" fill="'+K.blk+'"/>'+fl(50,100,2)+fl(80,90,1.7)+'<rect x="120" y="0" width="40" height="140" fill="#9b7b4f"/>'+tx(140,14,'Line',K.t)+'<rect x="160" y="0" width="140" height="140" fill="'+K.gr+'" opacity=".5"/>'+[[190,40],[220,70],[250,50],[205,104],[262,98]].map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+K.fire+'"/>').join('')+tx(230,128,'Frequent spot fires',K.fire))
+};
+const LESSON_ILL={'Ch 1 · Types of fire':'fireTypes','Ch 1 · Heat transfer':'heat','Ch 1 · Parts of a fire':'parts','Ch 1 · L.A.C.E.S.':'laces','Ch 1 · Weather and topography':'slope','Ch 1 · Control lines':'control','Ch 2 · Head, flank and backfire':'ign1','Ch 2 · Strip, chevron and spot patterns':'ign2','Ch 2 · Ring, centre and aerial':'ign3'};
+const SCEN=[
+{title:'Line downhill, fire below',svg:'sc_down',sit:`Your crew is building a fire line down a steep slope. The fire is burning on the same slope, below the crew. The wind is gusting and burning logs are starting to roll.`,q:'What do you do?',o:['Keep going downhill quickly to finish the line','Stop, withdraw to a safe anchor point and plan a line that does not run toward the fire from above','Spread the crew out so more line is built at once','Wait where you are for the fire to burn out'],a:1,why:'Building line downhill with fire below is a watch-out situation. Fire runs upslope fast and rolling material can ignite fuel below you. Work from a safe anchor point.'},
+{title:'Wind shift and spotting',svg:'sc_wind',sit:`The wind rises and swings toward your crew. Spot fires are starting across your line. A safety zone in the black is 80 m away along your escape route.`,q:'What is the best action?',o:['Hold the line and use tools on every spot fire','Move the crew along the escape route to the safety zone in the black, report by radio and keep a lookout','Spread out and wait for further orders','Run through the unburned fuel to look for another route'],a:1,why:'Wind that increases or changes direction and frequent spots are warning signs. Use the escape route to the safety zone, keep communications and a lookout.'},
+{title:'Head-on attack',svg:'sc_front',sit:`A fire is running fast and intensely with a high flame at its head. A road runs along the flank, and your crew is at the head in the unburned fuel.`,q:'What is the better tactic?',o:['Attack the head directly to stop it','Anchor on the road and work the flank, delaying the head until it is safe','Stand in front of the head with beaters','Build a new line right in front of the head'],a:1,why:'A frontal assault on a fast head is a watch-out situation. Start from an anchor point and work the flanks.'},
+{title:'Choosing an ignition pattern',sit:`A prescribed burn is planned on a steep slope with fine fuel, a moderate wind and a sensitive area next to a stream.`,q:'Which approach is the best start?',o:['Headfire with wide spacing','Ring fire around the edge','Strip backfire against the wind','Aerial grid with a tight spacing'],a:2,why:'Backfires are low intensity, slow and controllable, and are preferred on steep slopes and sensitive areas. A strip backfire also builds a blackline.'},
+{title:'How far is safe?',svg:'laces',sit:`Flames at this fire are expected to reach a maximum height of 6 m. You are choosing a safety zone.`,q:'What is the minimum distance from the flames?',o:['6 m','12 m','24 m','60 m'],a:2,why:'A safety zone should be at least four times the maximum flame height: 4 × 6 m = 24 m. Add more for wind or slope.'},
+{title:'First on scene',svg:'sc_smoke',sit:`You arrive first at a smoke column. No one has scouted the fire and you do not know the ground well.`,q:'What do you do first?',o:['Start building line at once','Size up from a safe vantage point: location and access, fuel (smoke colour), fire behaviour and resources needed, then report','Wait for the supervisor before doing anything','Go straight to the head to see the fire'],a:1,why:'Size-up starts at detection. Fire not scouted and sized up is a watch-out situation, so assess from safety and report.'},
+{title:'Radio failure',sit:`Fire behaviour is increasing. Your radio fails and your lookout cannot reach the supervisor.`,q:'What should you do?',o:['Continue work, communications are not critical','Pull the crew back to the safety zone, use agreed backup signals and re-establish contact before going on','Send the lookout away to look for signal','Spread out so someone gets a signal'],a:1,why:'No communication link with the crew or supervisor is a watch-out situation. Keep control of your crew and withdraw until contact is back.'},
+{title:'Spot fires across the line',svg:'sc_spots',sit:`Spot fires keep landing across your control line, the FDI has climbed and the wind is rising.`,q:'What is the best response?',o:['Keep two people chasing each spot fire','Reassess: this is high intensity. Post lookouts, hold safe positions and be ready to delay or withdraw','Make the line narrower to save time','Ignore the spots and finish the line'],a:1,why:'Frequent spot fires across the line show high intensity. Safety comes first, so reassess, use lookouts and be ready to delay or withdraw.'}
+];
+const ITEMS={};QUIZ.forEach((q,i)=>ITEMS['Q'+i]={id:'Q'+i,kind:'Q',q:q[0],o:q[1],a:q[2],why:q[3]});SCEN.forEach((c,i)=>ITEMS['S'+i]=Object.assign({id:'S'+i,kind:'S'},c));
+const QIDS=QUIZ.map((_,i)=>'Q'+i),SIDS=SCEN.map((_,i)=>'S'+i);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let acMode='learn',SG=null,simTimer=null;
+function bindDyn(id){const el=$(id);if(!el)return;if(S.f[id]!==undefined){if(el.type==='checkbox')el.checked=S.f[id]==='1';else el.value=S.f[id]}el.addEventListener('input',()=>{S.f[id]=el.type==='checkbox'?(el.checked?'1':''):el.value;save()})}
+const mkBtn=(t,fn,ghost)=>{const b=document.createElement('button');b.textContent=t;if(ghost)b.className='ghost';b.onclick=fn;return b};
+function itemCard(it,sel,reveal,pick,n){const c=document.createElement('div');c.className='card';const h=document.createElement('h3');h.textContent=(n?n+'. ':'')+(it.kind==='S'?'Scenario: '+it.title:it.q);c.append(h);
+ if(it.kind==='S'){if(it.svg&&ILL[it.svg]){const v=document.createElement('div');v.className='ill';v.innerHTML=ILL[it.svg];c.append(v)}const p=document.createElement('p');p.textContent=it.sit;c.append(p);const q=document.createElement('p');const bb=document.createElement('b');bb.textContent=it.q;q.append(bb);c.append(q)}
+ const done=sel!==undefined;it.o.forEach((o,j)=>{const b=document.createElement('button');b.className='opt'+(done?(reveal?(j===it.a?' right':(sel===j?' wrong':'')):(sel===j?' picked':'')):'');b.textContent=o;b.disabled=done;b.onclick=()=>pick(j);c.append(b)});
+ if(done&&reveal){const e=document.createElement('p');e.className='note';e.textContent=(sel===it.a?'Correct. ':'Not quite. ')+it.why;c.append(e)}return c}
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+function paperText(r){const L=['APP IT FIRE · FIRE ACADEMY TEST PAPER','Name: '+(r.name||'not given'),'Date: '+new Date(r.at).toLocaleString('en-ZA'),'Test: '+r.label,'Score: '+r.score+' of '+r.total+' ('+pct(r.score,r.total)+'%)',''];
+ r.ids.forEach((id,i)=>{const it=ITEMS[id];if(!it)return;const a=r.ans[id];L.push((i+1)+'. '+(it.kind==='S'?'[Scenario] '+it.title+': ':'')+it.q);L.push('   Answer: '+(a===undefined?'not answered':it.o[a])+(a===it.a?' (correct)':' (wrong). Correct: '+it.o[it.a]))});return L.join('\n')}
+const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
+const testCode=ids=>'AIF1:'+ids.join('.');
+function inviteText(ids,label){let u='';try{u=S.f['sh-url']||''}catch(e){}return 'Fire Academy test: '+label+' ('+ids.length+' questions).\nIn the APP IT FIRE app open Learn > Test > Load a shared test and paste this code:\n'+testCode(ids)+(u?'\n'+u:'')}
+function startTest(ids,label){S.test={label,ids,ans:{},name:S.f['ts-name']||S.f['pf-name']||'',exam:S.f['ts-exam']==='1',at:Date.now(),done:false};save();SG=null;acMode='test';renderAcademy()}
+function scoreOf(t){return t.ids.filter(id=>t.ans[id]===ITEMS[id].a).length}
+function linkBox(ids,label){const d=document.createElement('div');d.className='card';d.innerHTML='<h2>Share this test</h2><label for="sh-url">App link (added to the message)</label><input id="sh-url" placeholder="Paste the link to the app">';const pre=document.createElement('pre');const upd=()=>{pre.textContent=inviteText(ids,label)};pre.textContent=inviteText(ids,label);const r=document.createElement('div');r.className='row';const wa=document.createElement('a');wa.className='abtn';wa.target='_blank';wa.rel='noopener';wa.textContent='Share via WhatsApp';const refresh=()=>{upd();wa.href=waLink(inviteText(ids,label))};refresh();r.append(mkBtn('Copy invite',()=>copy(inviteText(ids,label))),wa);d.append(pre,r);setTimeout(()=>{bindDyn('sh-url');const el=$('sh-url');if(el&&!el.value){try{if(/^https?:/.test(location.href)){el.value=location.href;S.f['sh-url']=el.value}}catch(e){}}refresh();if(el)el.addEventListener('input',refresh)},0);return d}
+function viewTest(b){
+ if(SG){const it=ITEMS[SG.id];b.append(itemCard(it,SG.sel,true,j=>{SG.sel=j;S.rq=S.rq||{done:0,right:0};S.rq.done++;if(j===it.a)S.rq.right++;save();renderAcademy()}));
+  const r=document.createElement('div');r.className='row';if(SG.sel!==undefined)r.append(mkBtn('Next random question',()=>{const pool=QIDS.concat(SIDS).filter(x=>x!==SG.id);SG={id:pool[Math.floor(Math.random()*pool.length)]};renderAcademy()}));r.append(mkBtn('Back',()=>{SG=null;renderAcademy()},1));b.append(r);if(S.rq){const n=document.createElement('p');n.className='note';n.textContent='Random questions: '+S.rq.right+' right of '+S.rq.done+' answered.';b.append(n)}return}
+ const t=S.test;
+ if(!t){const c=document.createElement('div');c.className='card';c.innerHTML='<h2>Take a test</h2><label for="ts-name">Name</label><input id="ts-name" placeholder="Who is taking the test?"><label class="inl" style="font-size:14px;color:var(--tx)"><input type="checkbox" id="ts-exam"> Exam mode: show answers only at the end</label>';const r=document.createElement('div');r.className='row';
+  r.append(mkBtn('Knowledge test (15)',()=>startTest(QIDS,'Knowledge test')),mkBtn('Scenario test (8)',()=>startTest(SIDS,'Scenario test')),mkBtn('Mixed random (10)',()=>startTest(shuffle(QIDS.concat(SIDS)).slice(0,10),'Mixed random test')),mkBtn('Random question',()=>{SG={id:shuffle(QIDS.concat(SIDS))[0]};renderAcademy()},1));c.append(r);b.append(c);bindDyn('ts-name');bindDyn('ts-exam');
+  const l=document.createElement('div');l.className='card';l.innerHTML='<h2>Load a shared test</h2><input id="ts-code" placeholder="AIF1:Q3.Q7.S2" aria-label="Test code">';const lb=mkBtn('Start shared test',()=>{const v=$('ts-code').value.trim().replace(/\s/g,'');const m=v.match(/^AIF1:((?:[QS]\d+)(?:\.[QS]\d+)*)$/i);const ids=m?m[1].toUpperCase().split('.'):null;if(!ids||!ids.every(id=>ITEMS[id]))return toast('That test code is not valid');startTest(ids,'Shared test')});lb.style.marginTop='10px';l.append(lb);b.append(l);
+  if(S.rq&&S.rq.done){const n=document.createElement('p');n.className='note';n.textContent='Random questions so far: '+S.rq.right+' right of '+S.rq.done+'.';b.append(n)}return}
+ const answered=t.ids.filter(id=>t.ans[id]!==undefined).length;
+ if(answered===t.ids.length&&!t.done){t.done=true;t.score=scoreOf(t);S.results=S.results||[];S.results.unshift({at:Date.now(),name:t.name,label:t.label,ids:t.ids,ans:Object.assign({},t.ans),score:t.score,total:t.ids.length});save()}
+ const reveal=!t.exam||t.done;
+ const h=document.createElement('div');h.className='card';h.innerHTML='<h2>'+esc(t.label)+(t.name?' · '+esc(t.name):'')+'</h2><div class="bar"><i style="width:'+pct(answered,t.ids.length)+'%"></i></div><div class="note">'+answered+' of '+t.ids.length+' answered'+(t.exam&&!t.done?' · answers shown at the end':'')+'</div>';
+ const hr=document.createElement('div');hr.className='row';hr.append(mkBtn(t.done?'New test':'Abandon test',()=>{if(!t.done&&!confirm('Abandon this test? Nothing will be saved.'))return;S.test=null;save();renderAcademy()},1));h.append(hr);b.append(h);
+ if(t.done){const f=document.createElement('div');f.className='card';f.innerHTML='<h2>Result</h2><div class="big">'+t.score+' / '+t.ids.length+' · '+pct(t.score,t.ids.length)+'%</div><div class="note">Saved to Results.</div>';const paper=paperText(S.results[0]);const r=document.createElement('div');r.className='row';const wa=document.createElement('a');wa.className='abtn';wa.target='_blank';wa.rel='noopener';wa.textContent='Send paper via WhatsApp';wa.href=waLink(paper);r.append(mkBtn('Copy test paper',()=>copy(paper)),wa);f.append(r);b.append(f);b.append(linkBox(t.ids,t.label))}
+ t.ids.forEach((id,i)=>b.append(itemCard(ITEMS[id],t.ans[id],reveal,j=>{t.ans[id]=j;save();renderAcademy()},i+1)))}
+function viewScen(b){const c=document.createElement('div');c.className='card';c.innerHTML='<h2>Scenario testing</h2><p class="note" style="margin:0 0 8px">Short situations drawn from your notes. Pick the best action and see why. Later we can build scenarios from your own crews, fleet and compartments.</p>';const r=document.createElement('div');r.className='row';r.append(mkBtn('Start scenario test (8)',()=>startTest(SIDS,'Scenario test')),mkBtn('Random scenario',()=>{SG={id:shuffle(SIDS)[0]};acMode='test';renderAcademy()},1));c.append(r);b.append(c);
+ SCEN.forEach((sc,i)=>{const d=document.createElement('div');d.className='inc';const bt=mkBtn(sc.title,()=>{SG={id:'S'+i};acMode='test';renderAcademy()},1);bt.style.width='100%';bt.style.textAlign='left';d.append(bt);b.append(d)})}
+function viewRes(b){const R=S.results||[];setTimeout(()=>{const sl=S.simlog||[];if(!sl.length)return;const h=document.createElement('div');h.className='card';h.innerHTML='<h2>Simulation runs ('+sl.length+')</h2>';sl.forEach(x=>{const d=document.createElement('details');const sm=document.createElement('summary');sm.textContent=new Date(x.at).toLocaleString('en-ZA')+' · '+x.text.split('\n')[0].replace('AFTER-ACTION SUMMARY · ','');const pre=document.createElement('pre');pre.textContent=x.text;const r=document.createElement('div');r.className='row';r.append(mkBtn('Copy',()=>copy(x.text),1),mkBtn('Delete',()=>{S.simlog=S.simlog.filter(y=>y!==x);save();renderAcademy()},1));d.append(sm,pre,r);h.append(d)});b.append(h)},0);const c=document.createElement('div');c.className='card';const avg=R.length?Math.round(R.reduce((a,r)=>a+pct(r.score,r.total),0)/R.length):0,best=R.length?Math.max(...R.map(r=>pct(r.score,r.total))):0;c.innerHTML='<h2>Saved results</h2><div class="res">'+row('Tests taken',R.length)+row('Average',avg+'%')+row('Best',best+'%')+'</div>';b.append(c);
+ if(!R.length){const n=document.createElement('p');n.className='note';n.textContent='Finish a test to save a result here.';b.append(n)}
+ R.forEach(r=>{const d=document.createElement('div');d.className='card';const hd=document.createElement('b');hd.textContent=(r.name||'No name')+' · '+r.label;const sub=document.createElement('div');sub.className='note';sub.textContent=new Date(r.at).toLocaleString('en-ZA')+' · '+r.score+' of '+r.total+' ('+pct(r.score,r.total)+'%)';const paper=paperText(r);const det=document.createElement('details');const sm=document.createElement('summary');sm.textContent='View test paper';const pre=document.createElement('pre');pre.textContent=paper;det.append(sm,pre);const row2=document.createElement('div');row2.className='row';const wa=document.createElement('a');wa.className='abtn';wa.target='_blank';wa.rel='noopener';wa.textContent='WhatsApp';wa.href=waLink(paper);row2.append(mkBtn('Copy paper',()=>copy(paper),1),wa,mkBtn('Retake this test',()=>startTest(r.ids,r.label),1),mkBtn('Delete',()=>{S.results=S.results.filter(x=>x!==r);save();renderAcademy()},1));d.append(hd,sub,det,row2);b.append(d)})}
+/* --- incident simulator (3D aerial) --- */
+const NN=36,CSZ=50,DT=5,FS=.55;
+const FUELS={grass:{n:'Grass',k:1.3,burn:2,load:.5},litter:{n:'Plantation litter',k:1,burn:4,load:1},slash:{n:'Slash and heavy fuel',k:.7,burn:8,load:1.9},plantation:{n:'Plantation with canopy',k:.9,burn:5,load:1.4,crown:1},organic:{n:'Organic layer (sub-surface)',k:.25,burn:16,load:.3},garden:{n:'Gardens and lawns',k:.5,burn:3,load:.4},house:{n:'Buildings',k:.45,burn:8,load:1.6}};
+const FKEYS=['grass','litter','slash','plantation','organic','garden','house'];
+const DIRV={N:[0,-1],NE:[.707,-.707],E:[1,0],SE:[.707,.707],S:[0,1],SW:[-.707,.707],W:[-1,0],NW:[-.707,-.707]};
+const LT=['Veld (grass)','Plantation','Road','River','Building','Water point','Neighbouring farm','Residential grounds'];
+const UT={ldv:{n:'LDV sprayer',s:'LDV',water:600,pax:4,speed:70,rad:2,maxfl:3,col:'#e0483a'},med:{n:'Medium tanker',s:'MT',water:3000,pax:6,speed:50,rad:2,maxfl:4,col:'#f07a1a'},heavy:{n:'Heavy tanker',s:'HT',water:8000,pax:3,speed:40,rad:3,maxfl:5,col:'#b3261e'},crew:{n:'Crew carrier',s:'CR',water:0,pax:20,speed:60,rad:1,maxfl:1.5,col:'#3b9bff'},grader:{n:'Grader',s:'GR',water:0,pax:1,speed:25,rad:0,maxfl:0,col:'#f2c14e'}};
+const SECS=[['head','Head (downwind, the fastest part)'],['left','Left flank'],['right','Right flank'],['heel','Heel (upwind, the slowest part)'],['spot','Spot fires ahead of the fire'],['asset','Threatened building or asset']];
+const STRATS=[['Direct','Direct: work right at the fire edge'],['Parallel','Parallel: work a short distance from the edge'],['Indirect','Indirect: work well back, from an anchor, and burn out'],['Defensive','Defensive: protect assets, accept the fire may pass']];
+const TACS=[['att','Attack the fire edge (water or hand tools)'],['line','Build a control line'],['prot','Protect a building (wet down and clear)'],['mop','Mop up and patrol'],['look','Lookout and monitor the fire']];
+const DISTS=[[50,'50 m, very close'],[100,'100 m'],[200,'200 m'],[300,'300 m'],[500,'500 m, well back']];
+const IGNR={small:1,medium:2,large:3};
+function mkWorld(id){
+ const L=new Uint8Array(NN*NN),E=new Float32Array(NN*NN),W=[],ign=[],ix=(x,y)=>y*NN+x,ok=(x,y)=>x>=0&&y>=0&&x<NN&&y<NN;
+ const set=(t,x,y)=>{if(ok(x,y))L[ix(x,y)]=t};
+ const rect=(t,x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)set(t,x,y)};
+ const roadH=(y,a,b)=>rect(2,a,y,b,y),roadV=(x,a,b)=>rect(2,x,a,x,b);
+ const sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+ const riverH=(y0,amp,per,ph)=>{let py=null;for(let x=0;x<NN;x++){const y=Math.round(y0+amp*Math.sin(x/per+ph));set(3,x,y);set(3,x,y+1);if(py!==null)for(let yy=Math.min(py,y);yy<=Math.max(py,y)+1;yy++)set(3,x,yy);py=y}};
+ const riverV=(x0,amp,per,ph)=>{let px=null;for(let y=0;y<NN;y++){const x=Math.round(x0+amp*Math.sin(y/per+ph));set(3,x,y);set(3,x+1,y);if(px!==null)for(let xx=Math.min(px,x);xx<=Math.max(px,x)+1;xx++)set(3,xx,y);px=x}};
+ const wp=(x,y,n)=>{set(5,x,y);W.push({x,y,n})};
+ const houses=(x0,x1,sx,ys)=>{for(let x=x0;x<=x1;x+=sx)ys.forEach(y=>set(4,x,y))};
+ let name='',fn;
+ if(id==='A'){name='Plantation with a neighbouring farm';
+  rect(1,2,2,11,23);rect(1,13,3,19,13);rect(6,22,3,33,16);rect(7,24,27,33,31);
+  roadH(25,0,35);roadV(12,0,25);roadV(20,25,35);riverH(34,1,5,0);
+  set(4,27,9);set(4,28,9);set(4,30,12);houses(25,32,3,[28,30]);
+  wp(16,17,'Dam');wp(21,26,'Hydrant on the main road');wp(8,32,'River draft point');
+  ign.push([14,18,'Veld between plantation and farm'],[6,14,'Inside the plantation'],[21,12,'Neighbour farm boundary']);
+  fn=(x,y)=>1+.05*x+.03*y+.3*Math.sin(x/5)*Math.cos(y/6)}
+ else if(id==='B'){name='Mountain slope with houses above';
+  rect(1,3,12,18,26);rect(1,3,2,12,10);rect(7,25,3,33,9);rect(6,2,29,16,33);
+  roadH(28,0,35);roadV(9,0,28);roadH(16,9,35);riverH(34,1,5,1);
+  houses(26,32,3,[5,7]);set(4,5,31);set(4,8,31);
+  wp(6,20,'Dam in the plantation');wp(10,29,'Hydrant at the road');wp(22,17,'Storage tank on the contour road');
+  ign.push([8,26,'Foot of the slope, in the plantation'],[14,20,'Mid slope, in the plantation'],[20,26,'Veld at the base of the slope']);
+  fn=(x,y)=>1+8*sm((x+(33-y)-14)/40)+.35*Math.sin(x/4)*Math.sin(y/5)}
+ else if(id==='C'){name='Valley with a river and a residential area';
+  rect(1,2,3,13,14);rect(6,22,3,33,13);rect(7,24,22,33,30);
+  riverV(18,2,6,0);roadH(20,0,35);roadV(14,0,20);roadV(26,14,35);
+  set(4,26,6);set(4,28,6);set(4,30,9);houses(25,32,2,[24,27]);
+  wp(10,18,'Dam');wp(25,21,'Hydrant in the residential area');
+  const rr=Math.round(18+2*Math.sin(8/6));wp(rr-1,8,'River draft point');
+  ign.push([8,16,'Veld west of the river'],[6,8,'Inside the plantation'],[22,16,'East bank veld']);
+  fn=(x,y)=>1+.1*Math.abs(x-18)+.02*y+.2*Math.sin(y/4)}
+ else {name='Flat compartments with slash';
+  rect(1,3,3,16,16);rect(1,19,3,32,16);rect(6,3,21,14,32);rect(7,23,21,31,28);
+  roadV(17,0,26);roadH(18,0,35);riverH(34,1,5,2);
+  set(4,6,25);set(4,7,25);houses(24,30,2,[23,26]);
+  wp(15,19,'Dam');wp(24,19,'Hydrant on the road');wp(10,33,'River draft point');
+  ign.push([10,10,'Inside compartment 1'],[24,10,'Inside compartment 2'],[8,19,'Veld between compartment and farm']);
+  fn=(x,y)=>1+.15*Math.sin(x/6)*Math.cos(y/5)}
+ let hmax=0;for(let y=0;y<NN;y++)for(let x=0;x<NN;x++){const v=Math.max(0,fn(x,y));E[ix(x,y)]=v;hmax=Math.max(hmax,v)}
+ return{id,name,L,E,W,ign,hmax};
+}
+const SIMSC={
+ grass:{n:'Morning veld fire next to a neighbouring farm',h:8,tmax:26,rh:40,w:10,wd:'E',world:'A',fuel:'litter',size:'small',ign:0,fleet:{ldv:2,med:1,crew:1},baseKm:10,ev:[],note:'Cool morning, light wind. Good chance to stop it early. Think about the farm downwind.'},
+ slope:{n:'Hot afternoon on a mountain slope',h:12,tmax:34,rh:18,w:25,wd:'NE',world:'B',fuel:'plantation',size:'medium',ign:0,fleet:{ldv:2,med:2,heavy:1,crew:2,grader:1},baseKm:14,ev:[],note:'Peak burning period. The fire runs uphill toward the houses above. Decide what you can safely do.'},
+ shift:{n:'Wind shift at 15:00 with a river and houses',h:13,tmax:32,rh:22,w:20,wd:'E',world:'C',fuel:'litter',size:'medium',ign:0,fleet:{ldv:2,med:2,crew:1,grader:1},baseKm:12,ev:[{h:15,wd:'S',wm:1.4,msg:'Cold front: wind swings to blow toward the south and strengthens'}],note:'The river can anchor a line. The wind shift turns a flank into the new head.'},
+ night:{n:'Night fire in slash on flat compartments',h:20,tmax:28,rh:50,w:8,wd:'E',world:'D',fuel:'slash',size:'small',ign:0,fleet:{ldv:1,med:1,crew:1},baseKm:15,ev:[],note:'Low intensity at night but heavy fuel burns for a long time. Watch the wind and humidity at dawn.'},
+ organic:{n:'Smouldering organic fire (sub-surface)',h:9,tmax:30,rh:35,w:5,wd:'E',world:'D',fuel:'organic',size:'medium',ign:1,fleet:{ldv:1,med:1,crew:2},baseKm:8,ev:[],note:'Slow and hard to find the edge. It needs water, hand work and long monitoring.'},
+ anchor:{n:'Residential area downwind with a river anchor',h:11,tmax:31,rh:24,w:22,wd:'E',world:'C',fuel:'litter',size:'medium',ign:1,fleet:{ldv:2,med:2,heavy:1,crew:1,grader:1},baseKm:12,ev:[],note:'Use the river as an anchor, plan a line and protect the buildings.'}
+};
+const SIMSC_ORDER=['grass','slope','shift','night','organic','anchor','custom'];
+let simAnim=null;
+function viewSim(b){
+ const dirs=['N','NE','E','SE','S','SW','W','NW'],opts=(arr,sel)=>arr.map(a=>'<option'+(a===sel?' selected':'')+'>'+a+'</option>').join('');
+ const hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
+ const oo=(a,sel)=>a.map(x=>'<option value="'+x[0]+'"'+(String(x[0])===String(sel)?' selected':'')+'>'+x[1]+'</option>').join('');
+ const c=document.createElement('div');c.className='card';
+ c.innerHTML=`<h2>Incident simulator</h2><p class="note" style="margin:0 0 6px">3D aerial view. A learning model, not a prediction. The fire spreads from the start at the rate your conditions give. Choose what to send, where, and what it must do. Each unit drives in, then appears on the map and carries out your orders.</p>
+ <label for="sm-pre">Scenario</label><select id="sm-pre">${SIMSC_ORDER.map(k=>'<option value="'+k+'">'+(k==='custom'?'Custom (keep my settings)':SIMSC[k].n)+'</option>').join('')}</select><p class="note" id="sm-note"></p>
+ <div class="simwrap"><canvas id="simc" width="360" height="270" aria-label="3D aerial map"></canvas><div class="windbadge" id="sm-badge" aria-live="polite"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#1f1b16" stroke="#3a332a" stroke-width="1.5"/><g class="ar" id="sm-ar"><line x1="20" y1="31" x2="20" y2="13" stroke="#f2c14e" stroke-width="3" stroke-linecap="round"/><path d="M20 8L27 18H13Z" fill="#f2c14e"/></g></svg><div><b id="sm-bt">Wind</b><small id="sm-bs"></small></div></div></div>
+ <div class="note" style="text-align:center">Orange flames: burning · black: burnt · tan: control line · blue W1, W2: water points · coloured boxes: your units · dashed box: unit still driving in · pulsing marker: where the unit you are setting up will stand · white roof: building</div>
+ <div class="row"><button class="ghost" id="sm-undo">Undo</button><button class="ghost" id="sm-redo">Redo</button><button class="ghost" id="sm-rot">Rotate view</button><button class="ghost" id="sm-lock">Map locked</button></div>
+ <div class="row"><button id="sm-play">Play</button><button class="ghost" id="sm-step">Step 5 min</button><button class="ghost" id="sm-rf">Restart</button><select id="sm-spd" aria-label="Speed" style="max-width:110px"><option value="450">Slow</option><option value="250" selected>Normal</option><option value="120">Fast</option></select></div>
+ <p class="note" id="sm-insp" style="min-height:18px">The map is locked so your finger scrolls the page. Unlock it only to inspect a spot.</p>`;b.append(c);
+ const lv=document.createElement('div');lv.className='card';lv.innerHTML='<h2>Live conditions and fire behaviour</h2><div class="res" id="sm-live"></div><div id="sm-warn"></div>';b.append(lv);
+ const un=document.createElement('div');un.className='card';un.innerHTML='<h2>Units and countdown</h2><div id="sm-units"></div>';b.append(un);
+ const dp=document.createElement('div');dp.className='card';dp.innerHTML=`<h2>Deploy a unit</h2><p class="note" style="margin:0 0 6px">Make each decision from the choices. The pulsing marker on the map shows where the unit will stand. After you confirm, a countdown runs while it drives in. It then appears at that spot and does what you ordered.</p>
+ <label for="dp-type">Unit</label><select id="dp-type"></select><label for="dp-crew">Crew number</label><select id="dp-crew"></select>
+ <label for="dp-sec">Section of the fire to focus on</label><select id="dp-sec">${oo(SECS,'head')}</select>
+ <label for="dp-dist">Position away from the fire</label><select id="dp-dist">${oo(DISTS,200)}</select>
+ <label for="dp-ref">Refill point</label><select id="dp-ref"></select>
+ <label for="dp-strat">Strategy</label><select id="dp-strat">${oo(STRATS,'Direct')}</select>
+ <label for="dp-tac">Tactic</label><select id="dp-tac">${oo(TACS,'att')}</select>
+ <div class="res" id="dp-res" style="margin-top:8px"></div><div id="dp-warn"></div><div class="row"><button id="dp-go">Deploy unit</button></div>`;b.append(dp);
+ const fc=document.createElement('div');fc.className='card';fc.innerHTML='<h2>Resources available</h2><div id="sm-fleet"></div><p class="note">This list is set by the scenario. Later it can be filled from the resources in your own register.</p>';b.append(fc);
+ const set=document.createElement('div');set.className='card';set.innerHTML=`<h2>Set up the incident</h2>
+ <details><summary>Weather and time of day</summary><div><div class="g2"><div><label for="sm-h">Start time</label><select id="sm-h">${[...Array(24).keys()].map(h=>'<option value="'+h+'">'+String(h).padStart(2,'0')+':00</option>').join('')}</select></div><div><label for="sm-tmax">Max temp <span id="sm-tv"></span>°C</label><input id="sm-tmax" type="range" min="15" max="42" value="30"></div>
+ <div><label for="sm-rh">Min humidity <span id="sm-rv"></span>%</label><input id="sm-rh" type="range" min="8" max="70" value="30"></div><div><label for="sm-w">Peak wind <span id="sm-wv"></span> km/h</label><input id="sm-w" type="range" min="0" max="45" value="15"></div>
+ <div><label for="sm-wd">Wind blows toward</label><select id="sm-wd">${opts(dirs,'E')}</select></div><div><label for="sm-rcf">Recent rain</label><select id="sm-rcf"><option value="1">None (factor 1.0)</option><option value="0.7">Light, a few days ago (0.7)</option><option value="0.4">Heavy, recent (0.4)</option></select></div></div>
+ <p class="note">Temperature, humidity and wind follow a day cycle that peaks at about 14:00 and is calm and humid at night.</p></div></details>
+ <details><summary>Landscape, type and size of fire</summary><div><div class="g2"><div><label for="sm-world">Landscape</label><select id="sm-world"><option value="A">Plantation and neighbour farm</option><option value="B">Mountain slope with houses</option><option value="C">Valley, river and residential</option><option value="D">Flat compartments, slash</option></select></div><div><label for="sm-ign">Where the fire starts</label><select id="sm-ign"></select></div>
+ <div><label for="sm-fuel">Plantation fuel and fire type</label><select id="sm-fuel"><option value="litter">Surface fire in litter</option><option value="slash">Heavy slash</option><option value="plantation">Canopy: torching and crown fire</option><option value="organic">Smouldering organic layer</option></select></div><div><label for="sm-size">Fire size at start</label><select id="sm-size"><option value="small">Small (about 5 cells)</option><option value="medium">Medium (about 13 cells)</option><option value="large">Large (about 29 cells)</option></select></div></div>
+ <p class="note">A cell is 50 m by 50 m (0.25 ha). The map is 1.8 km across. Changing these restarts the incident.</p></div></details>`;b.append(set);
+ const ib=document.createElement('div');ib.className='card';ib.innerHTML='<h2>Incident box</h2><div id="sm-box"></div><div class="row"><button class="ghost" id="sm-copy">Copy after-action summary</button><button class="ghost" id="sm-save">Save run</button></div>';b.append(ib);
+ const $v=id=>$(id).value;
+ let SIM=null,P=null,cur='custom',VR=0,locked=true,confirmGo=0,confirmRs=0,UND=[],RED=[],GH=null,pulse=0;
+ const rd=()=>({h:+$v('sm-h'),tmax:+$v('sm-tmax'),rh:+$v('sm-rh'),w:+$v('sm-w'),wd:$v('sm-wd'),rcf:+$v('sm-rcf')});
+ /* ---------- geometry and drawing ---------- */
+ const TW=9,TH=4.5;let HZ=6,OX=180,OY=70;
+ const rotXY=(x,y)=>VR===0?[x,y]:VR===1?[NN-1-y,x]:VR===2?[NN-1-x,NN-1-y]:[y,NN-1-x];
+ const P3=(x,y,h)=>{const r=rotXY(x,y);return[OX+(r[0]-r[1])*TW/2,OY+(r[0]+r[1])*TH/2-h*HZ]};
+ const ORD={};
+ const ordFor=()=>{if(!ORD[VR]){const a=[...Array(NN*NN).keys()];const k=i=>{const r=rotXY(i%NN,(i/NN)|0);return[r[0]+r[1],r[0]]};a.sort((p,q)=>{const A=k(p),B=k(q);return A[0]-B[0]||A[1]-B[1]});ORD[VR]=a}return ORD[VR]};
+ const rgb=(a,f)=>'rgb('+Math.round(clamp(a[0]*f,0,255))+','+Math.round(clamp(a[1]*f,0,255))+','+Math.round(clamp(a[2]*f,0,255))+')';
+ const COL={0:[112,138,70],1:[52,96,56],2:[124,121,114],3:[48,116,196],4:[120,110,100],5:[56,140,222],6:[158,160,76],7:[102,150,82]};
+ function cond(){const m=P.h*60+SIM.d.tick*DT,h=m/60%24,f=h>=6&&h<=22?Math.sin(Math.PI*(h-6)/16):0,rhMax=Math.min(95,P.rh+45);return{m,h,f,T:P.tmax-12+12*f,RH:rhMax-(rhMax-P.rh)*f,W:P.w*(.35+.65*f)*(SIM.d.wmCur||1),wd:SIM.d.wdCur||P.wd}}
+ function analyse(){const W=SIM.W,E=W.E,CF=SIM.CF,g=SIM.g,cn=cond(),wv=DIRV[cn.wd],dry=(.3+(70-cn.RH)/70)*(.8+(cn.T-20)/50)*P.rcf,fl=new Float32Array(NN*NN);
+  let head=null,bestDot=-1e9,cnt=0,cxs=0,cys=0;
+  for(let i=0;i<NN*NN;i++){if(g[i]!==1)continue;cnt++;const x=i%NN,y=(i/NN)|0;cxs+=x;cys+=y;const F=FUELS[FKEYS[CF[i]]],ax=clamp(x+Math.round(wv[0]),0,NN-1),ay=clamp(y+Math.round(wv[1]),0,NN-1),gr=clamp(E[ay*NN+ax]-E[i],-.6,.6),p=Math.min(.95,.16*F.k*Math.max(.1,dry)*Math.exp(.045*cn.W)*Math.exp(1.5*gr)),f=.6+4.5*p*F.load;fl[i]=f;const dt=x*wv[0]+y*wv[1];if(dt>bestDot){bestDot=dt;head={i,x,y,fl:f,p,fuel:F}}}
+  const fdi=Math.round(clamp((bi(cn.T,cn.RH)+windCorr(cn.W))*P.rcf,0,100));
+  const ros=head?15*head.p*FS*(head.fuel.crown&&head.fl>=5.5?1.8:1):0;
+  return{cn,wv,dry,fl,head,cnt,cx:cnt?cxs/cnt:0,cy:cnt?cys/cnt:0,fdi,ros};}
+ function draw(){const cv=$('simc');if(!cv)return;const cx=cv.getContext('2d'),W=SIM.W,E=W.E,L=W.L,CF=SIM.CF,g=SIM.g,d=SIM.d;
+  HZ=Math.min(6,62/Math.max(W.hmax,1));OY=14+W.hmax*HZ;cx.fillStyle='#0f0d0a';cx.fillRect(0,0,360,270);
+  const A=analyse(),ord=ordFor(),burning=[];
+  const poly=(pts,fill)=>{cx.beginPath();cx.moveTo(pts[0],pts[1]);for(let k=2;k<pts.length;k+=2)cx.lineTo(pts[k],pts[k+1]);cx.closePath();cx.fillStyle=fill;cx.fill()};
+  for(let n=0;n<ord.length;n++){const i=ord[n],x=i%NN,y=(i/NN)|0,h=E[i],t=L[i],st=g[i],pp=P3(x,y,h),sx=pp[0],sy=pp[1],v=((x*7+y*13)%5-2)*.025;
+   let base=COL[t];if(t===6&&x%2)base=[172,150,70];let f=.78+.3*(h/Math.max(W.hmax,1))+v;if(t===0&&h>.62*W.hmax){base=[132,118,98];}
+   let top;if(st===1){top='rgb('+(235+(Math.random()*20|0))+','+(90+(Math.random()*40|0))+',20)';burning.push(i)}else if(st===2)top='rgb(34,30,28)';else if(st===3)top='rgb(214,196,152)';else if(t===3){top=rgb(base,.95+.12*Math.sin((x+y+pulse)*.9))}else top=rgb(base,f);
+   const hp=h*HZ;if(hp>1.5&&t!==3){const sd=st===2?[34,30,28]:st===3?[214,196,152]:st===1?[200,70,15]:base;poly([sx-TW/2,sy,sx,sy+TH/2,sx,sy+TH/2+hp,sx-TW/2,sy+hp],rgb(sd,f*.62));poly([sx+TW/2,sy,sx,sy+TH/2,sx,sy+TH/2+hp,sx+TW/2,sy+hp],rgb(sd,f*.48))}
+   poly([sx,sy-TH/2,sx+TW/2,sy,sx,sy+TH/2,sx-TW/2,sy],top);
+   if(t===1&&st===0){const hh=CF[i]===3?11:8;poly([sx-2.5,sy-hh+1,sx-5.5,sy+1,sx+.5,sy+1],'#1f5a2b');poly([sx-2.5,sy-hh-2,sx-4.7,sy-hh+4,sx-.3,sy-hh+4],'#2f7a3c');poly([sx+2.5,sy-hh,sx-.5,sy+2,sx+5.5,sy+2],'#1c5026');poly([sx+2.5,sy-hh-3,sx+.4,sy-hh+3,sx+4.6,sy-hh+3],'#2f7a3c')}
+   else if(t===1&&st===2){cx.fillStyle='#0b0908';cx.fillRect(sx-3,sy-4,1,5);cx.fillRect(sx+2,sy-3,1,4)}
+   else if(t===4){const dead=st===2;cx.fillStyle=dead?'#2a2522':'#efe6d2';cx.fillRect(sx-3.5,sy-5,7,5);poly([sx-5,sy-5,sx,sy-10,sx+5,sy-5],dead?'#161210':'#c4553f')}
+   else if(t===5){cx.beginPath();cx.arc(sx,sy,TW*.32,0,7);cx.strokeStyle='#cfe8ff';cx.lineWidth=1.2;cx.stroke()}}
+  /* flames, markers and units */
+  burning.forEach(i=>{const x=i%NN,y=(i/NN)|0,pp=P3(x,y,E[i]),sx=pp[0],sy=pp[1];if(CF[i]===4){const gg=cx.createRadialGradient(sx,sy-2,0,sx,sy-2,5);gg.addColorStop(0,'rgba(120,120,120,.55)');gg.addColorStop(1,'rgba(120,120,120,0)');cx.fillStyle=gg;cx.beginPath();cx.arc(sx,sy-2,5,0,7);cx.fill();return}
+   const fh=CF[i]===4?2:3+Math.min(11,A.fl[i]*2.3),j=(Math.random()-.5)*1.6,fk=CF[i]===4;
+   if(fk){cx.fillStyle='rgba(150,150,150,.5)';cx.beginPath();cx.arc(sx+j,sy-4,2.4,0,7);cx.fill()}else{poly([sx-2.8,sy,sx+j,sy-fh,sx+2.8,sy],'#ff7a1a');poly([sx-1.4,sy,sx+j*.5,sy-fh*.62,sx+1.4,sy],'#f2c14e')}});
+  cx.font='bold 8px system-ui,sans-serif';cx.textAlign='center';
+  W.W.forEach((w,k)=>{const pp=P3(w.x,w.y,E[w.y*NN+w.x]);cx.fillStyle='#0b2d57';cx.fillRect(pp[0]-8,pp[1]-17,16,9);cx.fillStyle='#cfe8ff';cx.fillText('W'+(k+1),pp[0],pp[1]-10)});
+  d.units.forEach(u=>{const pp=P3(u.x,u.y,E[u.y*NN+u.x]),sx=pp[0],sy=pp[1],T=UT[u.t];
+   if(u.state==='enroute'){cx.setLineDash([2,2]);cx.strokeStyle=T.col;cx.lineWidth=1.3;cx.strokeRect(sx-7,sy-12,14,9);cx.setLineDash([]);cx.fillStyle='#f1ebe2';cx.fillText('T-'+Math.max(0,u.eta)+' min',sx,sy-15);return}
+   const dead=u.state==='lost',gray=u.state==='withdrawn';cx.fillStyle=dead?'#555':gray?'#888':T.col;cx.fillRect(sx-7,sy-12,14,9);cx.fillStyle='#fff';cx.fillText(dead?'X':T.s,sx,sy-5);
+   if(!dead&&T.water){cx.fillStyle='#123';cx.fillRect(sx-7,sy-14,14,2);cx.fillStyle='#3b9bff';cx.fillRect(sx-7,sy-14,14*clamp(u.water/u.wcap,0,1),2)}
+   if(u.state==='refilling'){cx.fillStyle='#cfe8ff';cx.fillText('refill '+u.eta,sx,sy-17)}else if(u.state==='withdrawn'){cx.fillStyle='#cfe8ff';cx.fillText('back '+u.eta,sx,sy-17)}});
+  if(GH){const pp=P3(GH.x,GH.y,E[GH.y*NN+GH.x]),sx=pp[0],sy=pp[1],r=1+.25*Math.sin(pulse*1.4);cx.strokeStyle='#4cf2d2';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(sx,sy-TH/2*r-1);cx.lineTo(sx+TW/2*r+1,sy);cx.lineTo(sx,sy+TH/2*r+1);cx.lineTo(sx-TW/2*r-1,sy);cx.closePath();cx.stroke();cx.fillStyle='#4cf2d2';cx.fillText('NEW',sx,sy-8)}
+  const ang=(()=>{const wv=A.wv,r=rotXY(wv[0]+10,wv[1]+10),o=rotXY(10,10),dx=r[0]-o[0],dy=r[1]-o[1],sxv=(dx-dy)*TW/2,syv=(dx+dy)*TH/2;return Math.atan2(sxv,-syv)*180/Math.PI})();
+  $('sm-ar').style.transform='rotate('+ang+'deg)';$('sm-bt').textContent=Math.round(A.cn.W)+' km/h';$('sm-bs').textContent=' toward '+A.cn.wd;
+ }
+ /* ---------- simulation state ---------- */
+ function newDyn(){return{tick:0,spots:0,spotCells:[],units:[],uid:0,msgs:[],log:[],warn:[],ended:null,wdCur:null,wmCur:1,evDone:{},waterUsed:0,built:0,lost:0,overrun:0,peak:0,lookout:false}}
+ function build(sc,keep){const w=mkWorld($v('sm-world')),n=NN*NN,CF=new Uint8Array(n),pl=FKEYS.indexOf($v('sm-fuel'));
+  for(let i=0;i<n;i++){const t=w.L[i];CF[i]=t===0?0:t===1?pl:t===6?0:t===7?5:t===4?6:255}
+  SIM={W:w,CF,g:new Uint8Array(n),bt:new Uint8Array(n),wet:new Uint8Array(n),d:newDyn(),fleet:keep?SIM.fleet:Object.assign({},sc.fleet),baseKm:keep?SIM.baseKm:sc.baseKm,ev:sc?sc.ev:[]};
+  const ig=w.ign[Math.min(+$v('sm-ign')||0,w.ign.length-1)],r=IGNR[$v('sm-size')]||1;
+  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const X=ig[0]+dx,Y=ig[1]+dy;if(X<0||Y<0||X>=NN||Y>=NN||dx*dx+dy*dy>r*r+.5)continue;const i=Y*NN+X;if(CF[i]!==255)SIM.g[i]=1}
+  UND=[];RED=[];GH=null;confirmGo=0;confirmRs=0}
+ function fillIgn(k){const w=mkWorld($v('sm-world'));$('sm-ign').innerHTML=w.ign.map((a,i)=>'<option value="'+i+'">'+a[2]+'</option>').join('');$('sm-ign').value=Math.min(k||0,w.ign.length-1)}
+ function loadScenario(k){cur=k;const sc=SIMSC[k];if(sc){const m={'sm-h':sc.h,'sm-tmax':sc.tmax,'sm-rh':sc.rh,'sm-w':sc.w,'sm-wd':sc.wd,'sm-rcf':1,'sm-world':sc.world,'sm-fuel':sc.fuel,'sm-size':sc.size};Object.keys(m).forEach(id=>$(id).value=m[id]);fillIgn(sc.ign);$('sm-note').textContent=sc.note;stopPlay();syncLabels();build(sc,false)}else{$('sm-note').textContent='Your own settings. Restart keeps them.'}refreshAll()}
+ const syncLabels=()=>{['sm-tmax:sm-tv','sm-rh:sm-rv','sm-w:sm-wv'].forEach(p=>{const q=p.split(':');$(q[1]).textContent=$(q[0]).value});P=rd()};
+ function stopPlay(){if(simTimer){clearInterval(simTimer);simTimer=null}$('sm-play').textContent='Play'}
+ /* undo / redo */
+ const snap=()=>({g:SIM.g.slice(),bt:SIM.bt.slice(),wet:SIM.wet.slice(),d:JSON.stringify(SIM.d)});
+ const restore=s=>{SIM.g=s.g.slice();SIM.bt=s.bt.slice();SIM.wet=s.wet.slice();SIM.d=JSON.parse(s.d)};
+ function pushU(){UND.push(snap());if(UND.length>150)UND.shift();RED=[]}
+ function undo(){stopPlay();if(!UND.length){toast('Nothing to undo');return}RED.push(snap());restore(UND.pop());GH=null;refreshAll()}
+ function redo(){stopPlay();if(!RED.length){toast('Nothing to redo');return}UND.push(snap());restore(RED.pop());GH=null;refreshAll()}
+ /* ---------- helpers ---------- */
+ const burnList=()=>{const a=[];for(let i=0;i<NN*NN;i++)if(SIM.g[i]===1)a.push(i);return a};
+ const nearBurn=(x,y,r)=>{const a=[];for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=NN||Y>=NN)continue;const i=Y*NN+X;if(SIM.g[i]===1)a.push([Math.max(Math.abs(dx),Math.abs(dy)),i])}a.sort((p,q)=>p[0]-q[0]);return a.map(z=>z[1])};
+ const minDistCells=(x,y)=>{let m=1e9;for(let i=0;i<NN*NN;i++)if(SIM.g[i]===1){const dx=i%NN-x,dy=((i/NN)|0)-y,dd=dx*dx+dy*dy;if(dd<m)m=dd}return m===1e9?null:Math.sqrt(m)};
+ const assets=()=>{const a=[];for(let i=0;i<NN*NN;i++)if(SIM.W.L[i]===4)a.push(i);return a};
+ const passable=i=>{const t=SIM.W.L[i];return t!==3&&t!==4&&t!==5&&SIM.g[i]!==1};
+ function snapTo(x,y){x=clamp(Math.round(x),1,NN-2);y=clamp(Math.round(y),1,NN-2);let best=null,bd=99;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=NN||Y>=NN)continue;const i=Y*NN+X;if(SIM.W.L[i]===2&&SIM.g[i]!==1){const dd=Math.hypot(dx,dy);if(dd<bd){bd=dd;best=[X,Y]}}}if(best)return best;
+  if(passable(y*NN+x))return[x,y];for(let r=1;r<=5;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=NN||Y>=NN)continue;if(passable(Y*NN+X))return[X,Y]}return[x,y]}
+ const sel=()=>({t:$v('dp-type'),crew:+$v('dp-crew')||1,sec:$v('dp-sec'),dist:+$v('dp-dist'),ref:+$v('dp-ref'),strat:$v('dp-strat'),tac:$v('dp-tac')});
+ const avail=t=>(SIM.fleet[t]||0)-SIM.d.units.filter(u=>u.t===t).length;
+ function preview(){const s=sel(),A=analyse(),B=burnList();if(!s.t||!UT[s.t])return null;const T=UT[s.t],wv=A.wv;let edge=null,u=null,note='';
+  const burning=B.length?B:(()=>{const a=[];for(let i=0;i<NN*NN;i++)if(SIM.g[i]===2)a.push(i);return a})();if(!burning.length)return{none:true};
+  const xy=i=>[i%NN,(i/NN)|0],proj=(i,v)=>{const p=xy(i);return p[0]*v[0]+p[1]*v[1]},argmax=v=>burning.reduce((m,i)=>proj(i,v)>proj(m,v)?i:m,burning[0]);
+  const unit=(dx,dy)=>{const m=Math.hypot(dx,dy)||1;return[dx/m,dy/m]};
+  if(s.sec==='head'){u=wv;edge=argmax(u)}else if(s.sec==='heel'){u=[-wv[0],-wv[1]];edge=argmax(u)}else if(s.sec==='left'){u=[wv[1],-wv[0]];edge=argmax(u)}else if(s.sec==='right'){u=[-wv[1],wv[0]];edge=argmax(u)}
+  else if(s.sec==='spot'){const sp=SIM.d.spotCells.filter(i=>SIM.g[i]===1);if(sp.length){let best=sp[0],bdd=-1;sp.forEach(i=>{const p=xy(i),dd=Math.hypot(p[0]-A.cx,p[1]-A.cy);if(dd>bdd){bdd=dd;best=i}});edge=best;const p=xy(best);u=unit(A.cx-p[0],A.cy-p[1])}else{u=wv;edge=argmax(u);note='No active spot fire: placed at the head instead.'}}
+  else{const as=assets().filter(i=>SIM.g[i]===0);if(!as.length){u=wv;edge=argmax(u);note='No building left to protect: placed at the head.'}else{let bi2=null,bd=1e9,be=null;as.forEach(a=>{const p=xy(a);burning.forEach(f=>{const q=xy(f),dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<bd){bd=dd;bi2=a;be=f}})});edge=be;const p=xy(be),q=xy(bi2);u=unit(q[0]-p[0],q[1]-p[1]);u.asset=bi2;u.span=bd}}
+  const e=xy(edge);let steps=s.dist/CSZ;if(u.span!==undefined)steps=Math.min(steps,Math.max(.5,u.span-1.5));
+  const pos=snapTo(e[0]+u[0]*steps,e[1]+u[1]*steps),px=pos[0],py=pos[1];
+  const dc=minDistCells(px,py),distM=dc===null?0:Math.round(dc*CSZ);
+  let off=6;for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=NN||Y>=NN)continue;if(SIM.W.L[Y*NN+X]===2)off=Math.min(off,Math.max(Math.abs(dx),Math.abs(dy)))}
+  const eta=Math.ceil(SIM.baseKm/T.speed*60+off*CSZ/1000/15*60);
+  const fe=A.fl[edge]||(A.head?A.head.fl:1),safe=Math.round(4*fe);
+  let arrive=null;const toP=[px-e[0],py-e[1]];if(A.ros>.2&&toP[0]*A.wv[0]+toP[1]*A.wv[1]>0&&(s.sec==='head'||s.sec==='asset'||s.sec==='spot'))arrive=Math.round(distM/A.ros);
+  const W=[];if(note)W.push(note);if(distM<safe)W.push('This is closer than the safety distance of '+safe+' m (4 × flame length '+fe.toFixed(1)+' m) at the fire edge.');
+  if(arrive!==null&&arrive<eta)W.push('The fire head could reach this spot in about '+arrive+' min, before the unit arrives in '+eta+' min.');
+  if(T.maxfl&&fe>T.maxfl&&(s.tac==='att'||s.tac==='mop'))W.push('Flame length '+fe.toFixed(1)+' m is above what this unit can attack safely ('+T.maxfl+' m).');
+  if(s.t==='grader'&&s.tac!=='line')W.push('A grader can only build a control line.');
+  if(T.water===0&&s.tac==='prot')W.push('No water on board: crew will clear fuel around the building instead of wetting it.');
+  return{x:px,y:py,dx:u[0],dy:u[1],distM,eta,safe,fl:fe,arrive,W,off}}
+ /* ---------- units ---------- */
+ function lineCells(u){const out=[],seen=new Set(),p=[-u.dy,u.dx];for(let k=0;k<=14;k++)for(const sg of(k?[1,-1]:[1])){const X=Math.round(u.x+p[0]*k*sg),Y=Math.round(u.y+p[1]*k*sg);if(X<0||Y<0||X>=NN||Y>=NN)continue;const i=Y*NN+X;if(seen.has(i))continue;seen.add(i);const t=SIM.W.L[i];if(t===3||t===4||t===5)continue;if(t===2)continue;out.push(i)}return out}
+ function attack(u,A,cx,cy,rad,maxfl,capN,peBase,wcost){const d=SIM.d,g=SIM.g,T=UT[u.t],tg=nearBurn(cx,cy,rad);let used=0,high=false;const sm={Direct:1.2,Parallel:1,Indirect:.8}[u.strat];
+  for(const c of tg){if(used>=capN)break;if(A.fl[c]>maxfl){high=true;continue}if(T.water&&u.water<wcost)break;let pe=clamp((peBase-.12*A.fl[c]),.05,.9);let m=sm;if(u.strat==='Defensive'){const as=assets();m=as.some(a=>Math.hypot(a%NN-cx,((a/NN)|0)-cy)<=5)?1.3:.4}pe*=m;if(SIM.CF[c]===4&&0)pe*=1;if(Math.random()<clamp(pe,.03,.92))g[c]=2;used++;if(T.water){u.water-=wcost;d.waterUsed+=wcost}}
+  if(high&&!used)d.warn.push(T.s+u.id+': flames too high to attack here');return used}
+ function needRefill(u){const T=UT[u.t],d=SIM.d;if(!T.water||u.water>=100)return false;if(u.ref>=0&&SIM.W.W[u.ref]){const w=SIM.W.W[u.ref],km=Math.max(.3,Math.hypot(w.x-u.x,w.y-u.y)*CSZ*1.3/1000),mn=Math.max(10,Math.ceil(2*km/T.speed*60+10));u.state='refilling';u.eta=mn;d.msgs.push(hm(cond().m)+' '+T.s+u.id+' left to refill at '+w.n+' ('+mn+' min)')}else{u.state='idle';d.msgs.push(hm(cond().m)+' '+T.s+u.id+' is out of water and has no refill point')}return true}
+ function actUnit(u,A){const T=UT[u.t],d=SIM.d,g=SIM.g;let dmin=99;for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){const X=u.x+dx,Y=u.y+dy;if(X<0||Y<0||X>=NN||Y>=NN)continue;if(g[Y*NN+X]===1)dmin=Math.min(dmin,Math.max(Math.abs(dx),Math.abs(dy)))}
+  if(dmin<=1&&u.tac!=='look'||dmin<=0){if(d.lookout){u.state='withdrawn';u.eta=15;d.overrun++;d.msgs.push(hm(cond().m)+' '+T.s+u.id+' was warned by a lookout and withdrew from the fire')}else{u.state='lost';d.lost++;d.msgs.push(hm(cond().m)+' '+T.s+u.id+' ('+u.crew+' crew) was OVERRUN by the fire')}return}
+  if(dmin<=3)d.warn.push(T.s+u.id+': fire within '+dmin+' cells ('+(dmin*CSZ)+' m). Check lookouts, escape route and safety zone.');
+  const tac=u.t==='grader'?'line':u.tac;
+  if(tac==='att'){const cap=T.water?1+Math.floor(u.crew/4)+(u.t==='heavy'?1:0):Math.floor(u.crew/3);attack(u,A,u.x,u.y,T.rad||1,T.maxfl,Math.max(cap,T.water?1:0),.8,150);needRefill(u)}
+  else if(tac==='mop'){attack(u,A,u.x,u.y,3,2,2+Math.floor(u.crew/3),.55,100);needRefill(u)}
+  else if(tac==='line'){if(!u.line)u.line=lineCells(u);const rate=(u.t==='grader'?.9:u.crew*.1)*({Direct:.9,Parallel:1,Indirect:1.3,Defensive:.8}[u.strat]);u.acc+=rate;let guard=0;while(u.acc>=1&&u.line.length&&guard++<30){const k=u.line.shift();if(g[k]===0&&SIM.CF[k]!==255){g[k]=3;d.built++;u.acc-=1}}if(!u.line.length){u.state='idle';d.msgs.push(hm(cond().m)+' '+T.s+u.id+' finished its control line')}}
+  else if(tac==='prot'){const as=assets().filter(a=>g[a]===0).map(a=>[Math.hypot(a%NN-u.x,((a/NN)|0)-u.y),a]).sort((p,q)=>p[0]-q[0]);if(!as.length||as[0][0]>10){d.warn.push(T.s+u.id+': no building within reach to protect');return}
+   const a=as[0][1],ax=a%NN,ay=(a/NN)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=ax+dx,Y=ay+dy;if(X<0||Y<0||X>=NN||Y>=NN)continue;const i=Y*NN+X;if(g[i]===0&&SIM.CF[i]!==255)SIM.wet[i]=Math.max(SIM.wet[i],T.water&&u.water>=120?8:T.water?0:16)}
+   if(T.water){if(u.water>=120){u.water-=120;d.waterUsed+=120}attack(u,A,ax,ay,2,T.maxfl,1+Math.floor(u.crew/4),.8,150);needRefill(u)}}
+  else if(tac==='look'){const f=nearBurn(u.x,u.y,8);if(f.length){const q=f[0],dd=Math.round(Math.hypot(q%NN-u.x,((q/NN)|0)-u.y)*CSZ);d.warn.push('Lookout '+T.s+u.id+': fire '+dd+' m away')}}}
+ function step(){const d=SIM.d;if(d.ended)return false;pushU();let cn=cond();
+  (SIM.ev||[]).forEach((e,ix)=>{if(!d.evDone[ix]&&cn.m>=e.h*60){d.evDone[ix]=1;d.wdCur=e.wd;d.wmCur=e.wm;d.msgs.push(hm(cn.m)+' '+e.msg);cn=cond()}});
+  const A=analyse(),g=SIM.g,ng=g.slice(),bt=SIM.bt,E=SIM.W.E,CF=SIM.CF,wv=A.wv,wet=SIM.wet;d.warn=[];d.peak=Math.max(d.peak,A.head?A.head.fl:0);
+  for(let i=0;i<NN*NN;i++){if(g[i]!==1)continue;const x=i%NN,y=(i/NN)|0,Fi=FUELS[FKEYS[CF[i]]],crown=Fi.crown&&A.fl[i]>=5.5;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=NN||Y>=NN)continue;const j=Y*NN+X;if(g[j]!==0||ng[j]!==0||CF[j]===255)continue;const Fj=FUELS[FKEYS[CF[j]]],Ld=Math.hypot(dx,dy),nx=dx/Ld,ny=dy/Ld,dl=clamp((E[j]-E[i])/Ld,-.6,.6);
+    let p=Math.min(.95,.16*Fj.k*Math.max(.1,A.dry)*Math.exp(.045*cn.W*(nx*wv[0]+ny*wv[1]))*Math.exp(1.5*dl)*(Ld>1?.7:1)*(crown?1.8:1))*FS;if(wet[j]>0)p*=.25;if(Math.random()<p){ng[j]=1;bt[j]=0}}
+   if(CF[i]!==4&&FKEYS[CF[i]]!=='organic'&&cn.W>8&&Math.random()<.0035*(cn.W/10)*A.dry*(crown?2:1)){const dd=3+Math.floor(Math.random()*(2+cn.W/8)),X=Math.round(x+wv[0]*dd+(Math.random()-.5)*2),Y=Math.round(y+wv[1]*dd+(Math.random()-.5)*2);if(X>=0&&Y>=0&&X<NN&&Y<NN){const j=Y*NN+X;if(ng[j]===0&&g[j]===0&&CF[j]!==255){ng[j]=1;bt[j]=0;d.spots++;d.spotCells.push(j);if(d.spotCells.length>30)d.spotCells.shift()}}}
+   bt[i]++;if(bt[i]>=Fi.burn*2)ng[i]=2}
+  SIM.g=ng;for(let i=0;i<NN*NN;i++)if(wet[i]>0)wet[i]--;
+  d.lookout=d.units.some(u=>u.state==='working'&&u.tac==='look');
+  const A2=analyse();
+  d.units.forEach(u=>{const T=UT[u.t];if(u.state==='enroute'){u.eta-=DT;if(u.eta<=0){u.eta=0;u.state='working';d.msgs.push(hm(cn.m+DT)+' '+T.s+u.id+' arrived and started: '+(TACS.find(t=>t[0]===u.tac)||[0,''])[1].split(' (')[0].toLowerCase())}return}
+   if(u.state==='refilling'){u.eta-=DT;if(u.eta<=0){u.eta=0;u.water=u.wcap;u.state='working';d.msgs.push(hm(cn.m+DT)+' '+T.s+u.id+' is back with a full tank')}return}
+   if(u.state==='withdrawn'){u.eta-=DT;if(u.eta<=0){u.eta=0;u.state='working'}return}
+   if(u.state==='working')actUnit(u,A2)});
+  d.tick++;if(!SIM.g.some(v=>v===1)){d.ended=hm(cond().m);stopPlay()}return true}
+ const stats=()=>{const W=SIM.W,g=SIM.g,s={tot:0,by:[0,0,0,0,0,0,0,0],houses:0,housesLost:0};for(let i=0;i<NN*NN;i++){const v=g[i];if(W.L[i]===4){s.houses++;if(v===1||v===2)s.housesLost++}if(v===1||v===2){s.tot++;s.by[W.L[i]]++}}return s};
+ /* ---------- panels ---------- */
+ function refreshAll(){syncLabels();buildForm();panel();unitsPanel();fleetPanel();prevPanel();draw();$('sm-undo').textContent='Undo'+(UND.length?' ('+UND.length+')':'');$('sm-redo').textContent='Redo'+(RED.length?' ('+RED.length+')':'')}
+ function panel(){const A=analyse(),d=SIM.d,st=stats(),cn=A.cn,W=SIM.W,bnd=band(A.fdi);let nearA='none';let nd=null;assets().forEach(a=>{if(SIM.g[a]!==0)return;const dc=minDistCells(a%NN,(a/NN)|0);if(dc!==null&&(nd===null||dc<nd))nd=dc});if(nd!==null)nearA=Math.round(nd*CSZ)+' m'+(A.ros>.2?' · about '+Math.round(nd*CSZ/A.ros)+' min at head speed':'');
+  const typ=A.head?(A.head.fuel===FUELS.organic?'Sub-surface (smouldering)':A.head.fuel.crown&&A.head.fl>=5.5?'Crown fire likely':A.head.fuel.crown&&A.head.fl>=3.5?'Surface fire, torching likely':A.head.fl>=5.5?'Very intense surface fire':'Surface fire'):'No active fire';
+  const cat=!A.head?'-':A.ros<.8?'Slow':A.ros<2?'Moderate':A.ros<4?'Fast':'Very fast';
+  $('sm-live').innerHTML=row('Time',hm(cn.m)+' · '+(cn.f>.85?'peak burning period':(cn.h<6||cn.h>=20)?'night':'day')+' · '+(d.tick*DT)+' min since the start')+row('Weather',Math.round(cn.T)+'°C · RH '+Math.round(cn.RH)+'% · wind '+Math.round(cn.W)+' km/h toward '+cn.wd)+row('FDI',A.fdi+' · '+bnd[0])+row('Fire type',typ)+row('Head rate of spread',A.head?cat+' · about '+A.ros.toFixed(1)+' m/min ('+Math.round(A.ros*60)+' m/h)':'-')+row('Flame length at head (indicative)',A.head?A.head.fl.toFixed(1)+' m · safety zone at least '+Math.round(4*A.head.fl)+' m':'-')+row('Burning now',A.cnt+' cells')+row('Area burnt',st.tot+' cells ≈ '+(st.tot*.25).toFixed(1)+' ha')+row('Spot fires so far',d.spots)+row('Nearest building to the fire',nearA)+row('Buildings lost',st.housesLost+' of '+st.houses);
+  const w=[];d.warn.forEach(x=>w.push(x));if(A.head&&A.head.fl>3.5)w.push('Flames above 3.5 m: direct attack at the head is a watch-out situation.');if(cn.W>=30)w.push('Wind above 30 km/h. Pull crews back to the black and check lookouts.');
+  $('sm-warn').innerHTML=w.length?w.map(x=>'<div class="late2" style="margin:6px 0">'+esc(x)+'</div>').join(''):'<div class="ok2" style="margin:6px 0">No warnings.</div>';
+  const hz=[],op=[],tr=[];if(cn.W>=25)hz.push('Strong wind ('+Math.round(cn.W)+' km/h): fast head, spotting');if(cn.RH<25)hz.push('Low humidity ('+Math.round(cn.RH)+'%): more spotting');if(W.hmax>4)hz.push('Steep ground: fire runs uphill, rolling material');if(A.head&&A.head.fuel.load>=1.8)hz.push('Heavy fuel: long burning, high intensity');if(A.head&&A.head.fuel.crown&&A.head.fl>=5.5)hz.push('Crown fire');if(cn.h>=12&&cn.h<=16)hz.push('Peak burning period (12:00 to 16:00)');
+  (SIM.ev||[]).forEach((e,ix)=>{if(!d.evDone[ix])hz.push('Expected at '+String(e.h).padStart(2,'0')+':00: '+e.msg)});d.msgs.slice(-6).forEach(m=>hz.push(m));hz.push('Buildings at risk: '+(st.houses-st.housesLost));
+  op.push('Roads and the river can anchor a line');if(st.tot>0)op.push('The black (burnt ground) is a safe anchor and refuge');if(cn.h<10||cn.h>18)op.push('Lower intensity: morning or evening');if(d.built)op.push('Line built: '+d.built+' cells ('+d.built*CSZ+' m)');
+  tr.push('Flames above 3.5 m: stop direct attack');tr.push('Wind above 30 km/h or a shift: pull crews back to the black');tr.push('Fire within 3 cells of a unit: withdraw and check the escape route');tr.push('FDI in Red: Level 4 readiness');
+  const li=a=>a.length?'<ul style="margin:0;padding-left:20px">'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p class="note" style="margin:0">None yet.</p>';
+  $('sm-box').innerHTML='<h4>Priorities</h4><ol style="margin:0;padding-left:20px"><li>Safety of people</li><li>Protect infrastructure and buildings</li><li>Protect neighbours and other assets</li><li>Contain the fire</li></ol><h4>Hazards and events</h4>'+li(hz)+'<h4>Opportunities</h4>'+li(op)+'<h4>Trigger points</h4>'+li(tr)+'<h4>Decision log</h4>'+li(d.log)+(d.ended?'<h4>Outcome</h4><p style="margin:0">No active fire at '+d.ended+'. '+outcome()+'</p>':'')}
+ function outcome(){const st=stats(),d=SIM.d;return'Area '+(st.tot*.25).toFixed(0)+' ha (plantation '+(st.by[1]*.25).toFixed(0)+', veld '+(st.by[0]*.25).toFixed(0)+', neighbour farm '+(st.by[6]*.25).toFixed(0)+', residential '+(st.by[7]*.25).toFixed(0)+'). Buildings lost '+st.housesLost+' of '+st.houses+'. Units lost '+d.lost+'.'}
+ function unitsPanel(){const d=SIM.d;$('sm-units').innerHTML=d.units.length?d.units.map(u=>{const T=UT[u.t],sc=SECS.find(s=>s[0]===u.sec)[1].split(' (')[0],tc=TACS.find(t=>t[0]===u.tac)[1].split(' (')[0],lab={enroute:'Driving in · arrives in '+u.eta+' min',working:'On scene, working',refilling:'Refilling · back in '+u.eta+' min',withdrawn:'Withdrawn · back in '+u.eta+' min',lost:'OVERRUN',idle:'Idle (finished or out of water)'}[u.state];return'<div class="'+(u.state==='lost'?'late2':'ok2')+'" style="margin:6px 0"><b style="color:'+T.col+'">'+T.s+u.id+'</b> '+T.n+' · '+u.crew+' crew<div>'+lab+'</div><div class="note" style="margin:0">'+esc(sc)+' · '+esc(tc)+' · '+u.strat+(T.water?' · water '+u.water+' of '+u.wcap+' L':'')+'</div></div>'}).join(''):'<p class="note" style="margin:0">No units sent yet. Use Deploy a unit.</p>'}
+ function fleetPanel(){$('sm-fleet').innerHTML='<div class="note" style="margin:0 0 4px">Station is '+SIM.baseKm+' km from the fire area.</div>'+Object.keys(UT).filter(k=>SIM.fleet[k]).map(k=>{const T=UT[k];return row('<b style="color:'+T.col+'">'+T.s+'</b> '+T.n+' ',(avail(k))+' of '+SIM.fleet[k]+' left · '+(T.water?T.water+' L · ':'no water · ')+T.pax+' pax · '+T.speed+' km/h')}).join('')}
+ function buildForm(){const keepT=$v('dp-type'),keepC=$v('dp-crew'),keepR=$v('dp-ref');const ts=Object.keys(UT).filter(k=>avail(k)>0);
+  $('dp-type').innerHTML=ts.length?ts.map(k=>{const T=UT[k];return'<option value="'+k+'">'+T.n+' · '+(T.water?T.water+' L water':'no water')+' · '+T.pax+' passengers · '+T.speed+' km/h ('+avail(k)+' left)</option>'}).join(''):'<option value="">No units left</option>';
+  if(ts.includes(keepT))$('dp-type').value=keepT;crewOpts(keepC);
+  const A=analyse(),T=UT[$v('dp-type')]||UT.ldv;$('dp-ref').innerHTML='<option value="-1">No refill point</option>'+SIM.W.W.map((w,k)=>{const dc=minDistCells(w.x,w.y);return'<option value="'+k+'">W'+(k+1)+' '+w.n+' · '+(dc===null?'-':(dc*CSZ/1000).toFixed(2))+' km from the fire</option>'}).join('');if(keepR!==''&&$('dp-ref').querySelector('option[value="'+keepR+'"]'))$('dp-ref').value=keepR;else $('dp-ref').value=SIM.W.W.length?'0':'-1';
+  $('dp-go').disabled=!ts.length||!!SIM.d.ended;$('dp-go').textContent='Deploy unit'}
+ function crewOpts(keep){const T=UT[$v('dp-type')];if(!T){$('dp-crew').innerHTML='';return}const ns=[1,2,3,4,6,8,10,12,15,20].filter(n=>n<=T.pax);$('dp-crew').innerHTML=ns.map(n=>'<option value="'+n+'">'+n+(n===1?' person':' people')+'</option>').join('');$('dp-crew').value=ns.includes(+keep)?keep:String(ns[ns.length>3?3:ns.length-1])}
+ function prevPanel(){confirmGo=0;$('dp-go').textContent='Deploy unit';const p=preview();GH=null;if(!p||p.none||!$v('dp-type')){$('dp-res').innerHTML=p&&p.none?'<p class="note" style="margin:0">There is no fire to work on.</p>':'';$('dp-warn').innerHTML='';draw();return}
+  GH={x:p.x,y:p.y};const T=UT[$v('dp-type')],s=sel(),refi=SIM.W.W[s.ref];let ref='none';if(refi){const km=Math.max(.3,Math.hypot(refi.x-p.x,refi.y-p.y)*CSZ*1.3/1000);ref='W'+(s.ref+1)+' · turnaround about '+Math.max(10,Math.ceil(2*km/T.speed*60+10))+' min'}
+  $('dp-res').innerHTML=row('Drives in',p.eta+' min (station '+SIM.baseKm+' km away at '+T.speed+' km/h)')+row('Will stand',p.distM+' m from the fire now')+row('Safety distance now',p.safe+' m ('+(p.distM>=p.safe?'OK':'too close')+')')+row('Fire to reach that spot',p.arrive!==null?'about '+p.arrive+' min':'not on the path of the head')+row('Refill',ref);
+  $('dp-warn').innerHTML=p.W.map(x=>'<div class="late2" style="margin:6px 0">'+esc(x)+'</div>').join('');draw()}
+ function deploy(){const d=SIM.d;if(d.ended){toast('The fire is out');return}const s=sel(),p=preview();if(!p||p.none||!UT[s.t]||avail(s.t)<1){toast('Nothing to deploy');return}
+  if(!confirmGo){confirmGo=1;$('dp-go').textContent='Tap again to confirm: send '+UT[s.t].s;setTimeout(()=>{if(confirmGo){confirmGo=0;$('dp-go').textContent='Deploy unit'}},4000);return}
+  confirmGo=0;pushU();const T=UT[s.t];const u={id:++d.uid,t:s.t,crew:s.crew,sec:s.sec,dist:s.dist,ref:s.ref,strat:s.strat,tac:s.t==='grader'?'line':s.tac,x:p.x,y:p.y,dx:p.dx,dy:p.dy,state:'enroute',eta:p.eta,water:T.water,wcap:T.water,line:null,acc:0};d.units.push(u);
+  d.log.push(hm(cond().m)+' '+T.s+u.id+' sent: '+s.crew+' crew, '+(SECS.find(a=>a[0]===s.sec)[1].split(' (')[0])+', '+s.dist+' m out, '+s.strat+', '+(TACS.find(a=>a[0]===u.tac)[1].split(' (')[0].toLowerCase())+', ETA '+p.eta+' min');
+  GH=null;refreshAll();toast(T.s+u.id+' is on its way')}
+ function summary(){const st=stats(),d=SIM.d,A=analyse();return['AFTER-ACTION SUMMARY · '+(SIMSC[cur]?SIMSC[cur].n:'Custom scenario'),'Landscape: '+SIM.W.name+' · fuel: '+FUELS[$v('sm-fuel')].n,'Clock: '+hm(cond().m)+' ('+d.tick*DT+' min since the start)','Outcome: '+(d.ended?'no active fire at '+d.ended:'still burning'),outcome(),'Units sent: '+d.units.length+' · lost '+d.lost+' · withdrawn '+d.overrun,'Line built: '+d.built*CSZ+' m · water used: '+d.waterUsed+' L','Peak head flame length: '+d.peak.toFixed(1)+' m · spot fires: '+d.spots,'DECISIONS',...d.log].join('\n')}
+ /* ---------- events ---------- */
+ const rdSet=()=>{if(cur!=='custom'){cur='custom';$('sm-pre').value='custom';$('sm-note').textContent='Your own settings. Restart keeps them.'}};
+ ['sm-tmax','sm-rh','sm-w','sm-h','sm-wd','sm-rcf'].forEach(id=>$(id).addEventListener('input',()=>{syncLabels();rdSet();panel();prevPanel();draw()}));
+ ['sm-world','sm-ign','sm-fuel','sm-size'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='sm-world')fillIgn(0);stopPlay();rdSet();syncLabels();build(SIMSC[cur]||{fleet:SIM.fleet,baseKm:SIM.baseKm,ev:[]},true);refreshAll()}));
+ ['dp-sec','dp-dist','dp-ref','dp-strat','dp-tac','dp-crew'].forEach(id=>$(id).addEventListener('change',prevPanel));
+ $('dp-type').addEventListener('change',()=>{crewOpts('');prevPanel()});
+ $('dp-go').onclick=deploy;
+ $('sm-pre').onchange=()=>{const k=$('sm-pre').value;stopPlay();if(k==='custom'){cur='custom';$('sm-note').textContent='Your own settings. Restart keeps them.';return}loadScenario(k)};
+ $('sm-undo').onclick=undo;$('sm-redo').onclick=redo;
+ $('sm-rot').onclick=()=>{VR=(VR+1)%4;draw()};
+ $('sm-lock').onclick=()=>{locked=!locked;$('sm-lock').textContent=locked?'Map locked':'Map unlocked';$('simc').style.pointerEvents=locked?'none':'auto';$('sm-insp').textContent=locked?'The map is locked so your finger scrolls the page. Unlock it only to inspect a spot.':'Tap the map to read what is at a spot. Lock it again when done.'};
+ $('simc').style.pointerEvents='none';
+ $('simc').addEventListener('pointerdown',e=>{if(locked)return;const r=$('simc').getBoundingClientRect(),px=(e.clientX-r.left)/r.width*360,py=(e.clientY-r.top)/r.height*270;let best=null,bd=1e9;SIM.W.E.forEach((h,i)=>{const pp=P3(i%NN,(i/NN)|0,h),dd=Math.hypot(pp[0]-px,pp[1]-py);if(dd<bd){bd=dd;best=i}});if(best===null||bd>9)return;const x=best%NN,y=(best/NN)|0,W=SIM.W,g=SIM.g[best];$('sm-insp').textContent='Cell '+x+','+y+' · '+LT[W.L[best]]+' · height '+(W.E[best]*10).toFixed(0)+' m above the low point · '+(SIM.CF[best]===255?'does not burn':FUELS[FKEYS[SIM.CF[best]]].n)+' · '+['not burnt','burning','burnt','control line'][g]+(SIM.wet[best]>0?' · wetted':'')});
+ $('sm-step').onclick=()=>{stopPlay();if(SIM.d.ended){toast('The fire is out. Restart to run again.');return}step();refreshAll()};
+ $('sm-play').onclick=()=>{if(simTimer){stopPlay();return}if(SIM.d.ended){toast('The fire is out. Restart to run again.');return}$('sm-play').textContent='Pause';simTimer=setInterval(()=>{if(!$('simc')){stopPlay();return}step();refreshAll();if(SIM.d.ended)stopPlay()},+$v('sm-spd'))};
+ $('sm-spd').onchange=()=>{if(simTimer){stopPlay();$('sm-play').onclick()}};
+ $('sm-rf').onclick=()=>{if(!confirmRs){confirmRs=1;$('sm-rf').textContent='Tap again to restart';setTimeout(()=>{confirmRs=0;$('sm-rf').textContent='Restart'},3500);return}confirmRs=0;$('sm-rf').textContent='Restart';stopPlay();build(SIMSC[cur]||{fleet:SIM.fleet,baseKm:SIM.baseKm,ev:[]},cur==='custom');refreshAll()};
+ $('sm-copy').onclick=()=>copy(summary());
+ $('sm-save').onclick=()=>{S.simlog=S.simlog||[];S.simlog.unshift({at:Date.now(),text:summary()});save();toast('Run saved to Results')};
+ if(simAnim)clearInterval(simAnim);simAnim=setInterval(()=>{if(!$('simc')){clearInterval(simAnim);simAnim=null;return}pulse+=1;if(SIM.d.units.length||GH||SIM.g.some(v=>v===1))draw()},260);
+ $('sm-pre').value='grass';loadScenario('grass');
+ /* safety zone */
+ const z=document.createElement('div');z.className='card';z.innerHTML=`<h2>Safety zone simulator</h2><label for="sz-h">Maximum flame height <span id="sz-hv">6</span> m</label><input id="sz-h" type="range" min="1" max="20" value="6"><label class="inl" style="font-size:14px;color:var(--tx)"><input type="checkbox" id="sz-w"> Strong wind or steep slope (add distance)</label><div class="ill" id="sz-i"></div><div class="res" id="sz-r"></div>`;b.append(z);
+ const upd=()=>{const h=+$('sz-h').value,dd=4*h,ex=$('sz-w').checked?dd*.5:0;$('sz-hv').textContent=h;const sc=Math.min(8,200/(dd+ex+h));$('sz-i').innerHTML=sv(300,110,'Safety zone distance','<rect x="0" y="86" width="300" height="24" fill="#2a231b"/>'+fl(24,86,Math.max(.6,h/10))+'<rect x="'+(24+(dd+ex)*sc*.9)+'" y="58" width="'+Math.max(30,300-24-(dd+ex)*sc*.9-8)+'" height="28" rx="5" fill="'+K.g+'" opacity=".3" stroke="'+K.g+'" stroke-width="2"/>'+ar(24,78,24+dd*sc*.9,78,K.fl,2)+(ex?ar(24+dd*sc*.9,70,24+(dd+ex)*sc*.9,70,K.r,2):'')+tx(150,52,'Minimum '+dd+' m'+(ex?' + extra '+Math.round(ex)+' m':''),K.fl));$('sz-r').innerHTML=row('Minimum distance (4 × flame height)',dd+' m')+(ex?row('With extra for wind or slope (example +50%)',Math.round(dd+ex)+' m'):'')};
+ ['sz-h','sz-w'].forEach(id=>$(id).addEventListener('input',upd));upd()}
+function renderAcademy(){
+ if(simTimer){clearInterval(simTimer);simTimer=null}
+ document.querySelectorAll('[data-ac]').forEach(x=>x.className=x.dataset.ac===acMode?'':'ghost');
+ const b=$('ac-body');b.innerHTML='';
+ if(acMode==='learn'){
+  LESSONS.forEach(l=>{const d=document.createElement('details');d.dataset.i=LESSONS.indexOf(l);const sm=document.createElement('summary');sm.textContent=l[0];const w=document.createElement('div');w.className='lesson';const k=LESSON_ILL[l[0]];if(k){const v=document.createElement('div');v.className='ill';v.innerHTML=ILL[k];w.append(v)}const u=document.createElement('ul');l[1].forEach(t=>{const li=document.createElement('li');li.textContent=t;u.append(li)});w.append(u);d.append(sm,w);b.append(d)});
+  const p=document.createElement('p');p.className='src';p.textContent='Source: RAP Attack training notes, Chapters 1 and 2. Condensed for quick reading. Diagrams are simplified.';b.append(p);return}
+ if(acMode==='test')return viewTest(b);if(acMode==='scen')return viewScen(b);if(acMode==='sim')return viewSim(b);if(acMode==='res')return viewRes(b)}
+document.querySelectorAll('[data-ac]').forEach(x=>x.onclick=()=>{acMode=x.dataset.ac;SG=null;renderAcademy()});
+
+/* ---------- hosted app: offline, auto-update, weather and Android bridge ---------- */
+const WEB_BUILD='__BUILD__',PAGES_URL='https://afmakutu-gif.github.io/app-it-fire/',REL_URL='https://github.com/afmakutu-gif/app-it-fire/releases/latest';
+const aj=(f,a)=>{try{const A=window.AIF;if(!A||typeof A[f]!=='function')return null;const r=a===undefined?A[f]():A[f](a);return r?JSON.parse(r):null}catch(e){return null}};
+const aif=(f,a)=>{try{const A=window.AIF;if(A&&typeof A[f]==='function')return a===undefined?A[f]():A[f](a)}catch(e){}return null};
+function showUpd(){if($('upd'))return;const b=document.createElement('div');b.id='upd';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:60;background:#2a2218;border:1px solid var(--ac);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center';const sp=document.createElement('span');sp.style.flex='1';sp.textContent='A new version is ready.';const bt=document.createElement('button');bt.textContent='Reload';bt.onclick=()=>location.reload();b.append(sp,bt);document.body.append(b)}
+let swHad=false;
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{swHad=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(reg=>{const chk=()=>{try{reg.update()}catch(e){}};document.addEventListener('visibilitychange',()=>{if(document.hidden){if(window.__updReady)location.reload()}else chk()});setInterval(chk,3600e3)}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(swHad){window.__updReady=1;showUpd()}swHad=true})}catch(e){}}
+const hostedOK=()=>/github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)||!!window.AIF;
+function autoWx(){if(!hostedOK()||!navigator.onLine||!$('wx-go'))return;const w=S.wx;if(w&&Date.now()-w.at<2*3600e3&&!(w.manual&&false))return;getWx()}
+window.addEventListener('online',autoWx);document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoWx();if(window.AIF){renderInbox();renderNative()}}});
+/* inbox from WhatsApp group notifications (Android app only) */
+function renderInbox(){const c=$('wi-card');if(!c)return;if(!window.AIF){c.hidden=true;return}c.hidden=false;const it=(aj('inbox')||[]).sort((a,b)=>b.ts-a.ts);$('wi-n').textContent=it.length;const box=$('wi-list');box.innerHTML='';
+ if(!it.length){box.innerHTML='<p class="note" style="margin:0">No new messages from the chosen groups.</p>';return}
+ it.forEach(m=>{const d=document.createElement('div');d.className='card';d.style.margin='8px 0';const rn=rainOf(m.text),isF=/fire|smoke|burn|flame|brand|vuur|rook/i.test(m.text);const h=document.createElement('div');h.className='note';h.style.margin='0 0 4px';h.textContent=m.group+(m.sender?' · '+m.sender:'')+' · '+hhmm(m.ts);const p=document.createElement('div');p.textContent=m.text;const row2=document.createElement('div');row2.className='row';
+  const ack=()=>{aif('ack',JSON.stringify([m.id]));renderInbox()};
+  if(isF){const r=parseWa(m.text);const s1=document.createElement('div');s1.className='note';s1.textContent='Looks like a fire report: '+(r.loc||'location not found')+(r.comp?' · Comp '+r.comp:'')+' · '+r.stat;d.append(h,p,s1);const b1=document.createElement('button');b1.textContent='Save as fire';b1.onclick=()=>{newFire({loc:r.loc,comp:r.comp,status:r.stat==='Out'?'Mop-up':r.stat,dir:r.dir,obs:r.obs,gps:r.gps,raw:m.text});ack();toast('Fire saved')};row2.append(b1)}
+  else if(rn!==null){const s1=document.createElement('div');s1.className='note';s1.textContent='Looks like a rain report: '+rn+' mm';d.append(h,p,s1);const b1=document.createElement('button');b1.textContent='Add rain to '+dk(m.ts);b1.onclick=()=>{addRain(rn,dk(m.ts));ack()};row2.append(b1)}
+  else d.append(h,p);
+  const b2=document.createElement('button');b2.className='ghost';b2.textContent='Dismiss';b2.onclick=ack;row2.append(b2);d.append(row2);box.append(d)})}
+$('wi-clear').onclick=()=>{const ids=(aj('inbox')||[]).map(m=>m.id);aif('ack',JSON.stringify(ids));renderInbox()};
+function renderNative(){const b=$('an-body');if(!b)return;b.innerHTML='';const I=aj('info');
+ if(!I){b.innerHTML='<p class="note" style="margin:0 0 8px">Install the Android app to read the WhatsApp groups you choose, get reminder alerts even when the app is closed, and load the weather automatically. The Android app updates itself.</p>';const a=document.createElement('a');a.href=REL_URL;a.target='_blank';a.rel='noopener';a.textContent='Get the Android app';a.className='btn';a.style.cssText='display:inline-block;padding:10px 14px;border:1px solid var(--ac);border-radius:10px;color:var(--ac);text-decoration:none';b.append(a);return}
+ const r=document.createElement('div');r.className='res';r.innerHTML=row('App version',esc(I.name)+' (build '+I.code+')')+row('Web build',esc(WEB_BUILD))+row('WhatsApp notification access',I.listener?'Allowed':'Not allowed yet')+row('Alerts',I.notif?'Allowed':'Not allowed yet');b.append(r);
+ const rw=document.createElement('div');rw.className='row';const add=(t,fn,gh)=>{const x=document.createElement('button');x.textContent=t;if(gh)x.className='ghost';x.onclick=fn;rw.append(x)};
+ if(!I.listener)add('Allow notification access',()=>aif('openListenerSettings'));if(!I.notif)add('Allow alerts',()=>aif('requestNotifPermission'));add('Test alert',()=>aif('notify','APP IT FIRE|Test alert. If you can read this, alerts work.'),1);add('Check for app update',()=>aif('checkUpdate'),1);b.append(rw);
+ const gs=aj('groups')||[];const h=document.createElement('h4');h.textContent='WhatsApp groups to read';b.append(h);const n=document.createElement('p');n.className='note';n.style.margin='0 0 6px';n.textContent=gs.length?'Tick the groups the app should read. Only ticked groups are read. Other chats are ignored.':'No groups seen yet. Allow notification access, then wait for a message in a group. The group will appear here.';b.append(n);
+ gs.forEach(g=>{const l=document.createElement('label');l.className='inl';l.style.cssText='font-size:15px;color:var(--tx)';const c=document.createElement('input');c.type='checkbox';c.checked=!!g.watched;c.onchange=()=>{const names=[...b.querySelectorAll('input[data-g]')].filter(x=>x.checked).map(x=>x.dataset.g);aif('setWatched',JSON.stringify(names))};c.dataset.g=g.name;l.append(c,document.createTextNode(' '+g.name));b.append(l)})}
+function renderShare(){const r=$('sh-rows');if(!r)return;r.innerHTML=row('Web app',esc(PAGES_URL))+row('Android app',esc(REL_URL))}
+const shareText=()=>'APP IT FIRE, forestry fire operations.\nWeb app (works offline once opened): '+PAGES_URL+'\nAndroid app (updates itself): '+REL_URL;
+$('sh-wa').onclick=()=>{if(window.AIF)aif('share',shareText());else window.open('https://wa.me/?text='+encodeURIComponent(shareText()),'_blank')};
+$('sh-copy').onclick=()=>copy(shareText());
+window.aifRefresh=()=>{try{renderInbox();renderNative();renderAll()}catch(e){}};
+let schT=null;window.schedSoon=()=>{clearTimeout(schT);schT=setTimeout(schedNow,2000)};
+function schedNow(){if(!window.AIF)return;const now=Date.now(),L=[];
+ (S.fires||[]).filter(x=>x.status!=='Closed').forEach(x=>{let nx=fireNext(x);if(nx<now+60000)nx=now+30*60000;if(nx-now<48*3600e3)L.push({id:'fire'+Math.floor(x.created||0),at:nx,t:'Fire check due',x:(x.loc||'Fire')+(x.comp?' comp '+x.comp:'')+' ('+x.status+')'})});
+ const a=alertNow();if(a&&a.c.e){const nx=a.c.e.at+a.lv.every*60000;if(nx>now&&nx-now<24*3600e3){const h=new Date(nx).getHours();if(h>=6&&h<19)L.push({id:'fdi',at:nx,t:'FDI reading due',x:'Take the next FDI reading. '+a.lv.n})}}
+ for(let k=0;k<3;k++){const d=new Date();d.setDate(d.getDate()+k);d.setHours(6,30,0,0);if(d.getTime()>now)L.push({id:'day'+k,at:d.getTime(),t:'Good morning',x:'Take the FDI and complete the daily readiness checks.'})}
+ aif('schedule',JSON.stringify(L))}
+const boot2=()=>{renderInbox();renderNative();renderShare();autoWx();if(window.AIF)schedNow()};
+const boot=d=>{load(d);if(S.f.co===undefined){S.f.co='York';S.f.area='Graskop';S.f.farm='Dkp'}S.f['rn-date']=todayKey();shiftFc();buildFc();wire();snapFc();renderTip();renderChecks();renderRoad();renderAll();renderAcademy();const h=location.hash.slice(1);if(['today','fdi','checks','tools','reports','plan','academy','more'].includes(h))go(h);boot2()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();
+</script>
+</body>
+</html>
