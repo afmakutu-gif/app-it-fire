@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+def vCode = (project.hasProperty('versionCode') ? project.property('versionCode') : '1').toString().toInteger()
+def vName = (project.hasProperty('versionName') ? project.property('versionName') : '1.0.0').toString()
+
 android {
     namespace 'org.appitfire.fireops'
     compileSdk 34
@@ -10,8 +13,8 @@ android {
         applicationId 'org.appitfire.fireops'
         minSdk 24
         targetSdk 34
-        versionCode (project.findProperty('versionCode') ?: '1').toInteger()
-        versionName (project.findProperty('versionName') ?: '1.0.0')
+        versionCode = vCode
+        versionName = vName
         buildConfigField 'String', 'START_URL', '"https://afmakutu-gif.github.io/app-it-fire/"'
         buildConfigField 'String', 'REPO', '"afmakutu-gif/app-it-fire"'
     }
