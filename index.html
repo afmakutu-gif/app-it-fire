@@ -469,7 +469,8 @@ const KEY='appitfire.v1';
 function load(d){try{const r=d||JSON.parse(localStorage.getItem(KEY)||'null');if(r)S=Object.assign(S,r)}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.claude?.hot?.snapshot?.(()=>S);if(window.AIF&&window.schedSoon)window.schedSoon()}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)}
-function copy(txt){try{navigator.clipboard.writeText(txt).then(()=>toast('Copied'),()=>toast('Copy blocked: select the text'))}catch(e){toast('Copy blocked: select the text')}}
+function appSig(t){t=String(t==null?'':t);if(/^\s*[\{\[]/.test(t)||t.indexOf('APP IT FIRE \u{1F525}')>-1)return t;const nm=(S.prof&&S.prof.name)||(S.f&&S.f['pf-name'])||'';return t.replace(/\s+$/,'')+'\n\n\u{1F525} APP IT FIRE'+(nm?' \u00b7 '+nm:'')+(S.prof&&S.prof.co?' \u00b7 '+S.prof.co:'')}
+function copy(txt){txt=appSig(txt);try{navigator.clipboard.writeText(txt).then(()=>toast('Copied'),()=>toast('Copy blocked: select the text'))}catch(e){toast('Copy blocked: select the text')}}
 const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v};
 const fmtMin=m=>{m=Math.round(m);const h=Math.floor(m/60);return h?h+' h '+String(m%60).padStart(2,'0')+' min':m+' min'};
 const row=(a,b)=>`<div><span>${a}</span><span>${b}</span></div>`;
@@ -498,7 +499,7 @@ $('glance').innerHTML=`<div class="row" style="margin:0 0 8px;justify-content:sp
 const R=reminders();$('rem-n').textContent=R.length;$('rem').innerHTML=R.length?R.map(r=>'<div class="'+(r.late?'late2':'ok2')+'" style="margin:6px 0">'+esc(r.t)+'</div>').join(''):'<p class="note" style="margin:0">Nothing due right now.</p>';
 const p=(S.f['pf-name']||'')+(S.f['pf-role']?' · '+S.f['pf-role']:'');const md=$('myday');md.hidden=!(S.f['pf-name']||S.f['pf-resp']||S.f['pf-ctrl']);
 if(!md.hidden){$('myday-b').innerHTML='<b>'+esc(p)+'</b>'+(S.f['pf-resp']?'<h4>Daily responsibilities</h4><ul style="margin:0;padding-left:20px">'+S.f['pf-resp'].split('\n').filter(x=>x.trim()).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+(S.f['pf-ctrl']?'<h4>In my control</h4><div>'+esc(S.f['pf-ctrl'])+'</div>':'')}
-const txt=buildReport();$('brief').textContent=txt;$('wa-send').href='https://wa.me/?text='+encodeURIComponent(txt)}
+const txt=buildReport();$('brief').textContent=txt;$('wa-send').href='https://wa.me/?text='+encodeURIComponent(appSig(txt))}
 
 function buildReport(){
 const d=new Date(),k=todayKey(),n=doneCount();const A=alertNow(),c=curFdi();
@@ -812,7 +813,7 @@ $('fb-save').onclick=()=>{const n=$('fb-name').value.trim(),km=num('fb-km');if(!
 $('inv-save').onclick=()=>{const n=$('inv-name').value.trim();if(!n)return toast('Enter an item');S.inv=S.inv||[];const o={name:n,qty:num('inv-qty')||1,holder:$('inv-holder').value.trim(),cond:$('inv-cond').value,checked:Date.now()};const i=S.inv.findIndex(x=>x.name.toLowerCase()===n.toLowerCase()&&(x.holder||'')===o.holder);if(i>=0)S.inv[i]=o;else S.inv.push(o);['inv-name','inv-holder'].forEach(k=>setF(k,''));setF('inv-qty','1');setF('inv-cond','Good');save();renderAll();toast('Saved')};
 $('pg-add').onclick=()=>{const n=$('pg-name').value.trim();if(!n)return toast('Enter a name');S.prog=S.prog||[];S.prog.push({name:n,type:$('pg-type').value,every:num('pg-every')||30});setF('pg-name','');save();renderAll()};
 $('dl-save').onclick=()=>{const n=$('dl-prog').value;if(!n)return toast('Add a programme item first');const p=(S.prog||[]).find(x=>x.name===n);if(p)p.last=Date.now();S.dlog=S.dlog||[];S.dlog.unshift({at:Date.now(),name:n,who:$('dl-who').value.trim(),result:$('dl-result').value.trim(),note:$('dl-note').value.trim()});['dl-who','dl-result','dl-note'].forEach(k=>setF(k,''));save();renderAll();toast('Result saved')};
-$('bk-copy').onclick=()=>{const t=JSON.stringify(S);$('bk-box').value=t;copy(t)};
+$('bk-copy').onclick=()=>{const t=JSON.stringify(Object.assign({_app:'APP IT FIRE \u{1F525} backup'},S));$('bk-box').value=t;copy(t)};
 $('bk-restore').onclick=()=>{try{const o=JSON.parse($('bk-box').value);if(!o||typeof o!=='object')throw 0;if(!confirm('Replace all data on this device with the backup?'))return;S=Object.assign({f:{},checks:{},inc:[]},o);save();location.reload()}catch(e){toast('That is not a valid backup')}};
 
 /* ---------- position and progress tracker, human resources ---------- */
@@ -968,7 +969,7 @@ function itemCard(it,sel,reveal,pick,n){const c=document.createElement('div');c.
 const pct=(a,b)=>b?Math.round(100*a/b):0;
 function paperText(r){const L=['APP IT FIRE · FIRE ACADEMY TEST PAPER','Name: '+(r.name||'not given'),'Date: '+new Date(r.at).toLocaleString('en-ZA'),'Test: '+r.label,'Score: '+r.score+' of '+r.total+' ('+pct(r.score,r.total)+'%)',''];
  r.ids.forEach((id,i)=>{const it=ITEMS[id];if(!it)return;const a=r.ans[id];L.push((i+1)+'. '+(it.kind==='S'?'[Scenario] '+it.title+': ':'')+it.q);L.push('   Answer: '+(a===undefined?'not answered':it.o[a])+(a===it.a?' (correct)':' (wrong). Correct: '+it.o[it.a]))});return L.join('\n')}
-const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
+const waLink=t=>'https://wa.me/?text='+encodeURIComponent(appSig(t));
 const testCode=ids=>'AIF1:'+ids.join('.');
 function inviteText(ids,label){let u='';try{u=S.f['sh-url']||''}catch(e){}return 'Fire Academy test: '+label+' ('+ids.length+' questions).\nIn the APP IT FIRE app open Learn > Test > Load a shared test and paste this code:\n'+testCode(ids)+(u?'\n'+u:'')}
 function startTest(ids,label){S.test={label,ids,ans:{},name:S.f['ts-name']||S.f['pf-name']||'',exam:S.f['ts-exam']==='1',at:Date.now(),done:false};save();SG=null;acMode='test';renderAcademy()}
@@ -1352,7 +1353,7 @@ function viewSim(b){
   let btn='';if(!d.ended){btn='<div class="row">'+(d.lvl==='IA'?'<button id="cm-ea">'+(c('ea')?'Tap again to declare extended attack':'Declare extended attack')+'</button>':'')+'<button class="ghost" id="cm-ho">'+(c('ho')?'Tap again: hand over command':'Hand over to higher command')+'</button><button class="ghost" id="cm-loss">'+(c('loss')?'Tap again: accept the loss':'Accept the loss and stand down')+'</button></div><p class="note">Extended attack brings extra units after 30 min. A handover or accepting the loss ends the exercise. Undo can reverse it.</p>'}
   else btn='<div class="note"><b>Incident ended: '+(d.endKind==='handover'?'handed over':d.endKind==='loss'?'loss accepted':'fire out')+' at '+d.ended+'.</b></div>'+(d.endKind==='handover'?'<pre style="white-space:pre-wrap;font-size:12px;margin:6px 0">'+esc(brief())+'</pre><div class="row"><button class="ghost" id="cm-copy">Copy handover brief</button></div>':'');
   el.innerHTML=lvl+'<div class="res">'+rows+'</div>'+trg+note+btn;
-  ['ea','ho','loss'].forEach(k=>{const e=$('cm-'+k);if(e)e.onclick=()=>cmdAct(k)});if($('cm-copy'))$('cm-copy').onclick=()=>{try{navigator.clipboard.writeText(brief());toast('Brief copied')}catch(_){toast('Could not copy')}}}
+  ['ea','ho','loss'].forEach(k=>{const e=$('cm-'+k);if(e)e.onclick=()=>cmdAct(k)});if($('cm-copy'))$('cm-copy').onclick=()=>{try{navigator.clipboard.writeText(appSig(brief()));toast('Brief copied')}catch(_){toast('Could not copy')}}}
  function guide(){const g=$('sm-gd');if(!g||!g.checked)return;if(lastAlert&&/ESCALATION|TEAM FAILING/.test(lastAlert)&&fsOpen)return fsTabs('sm-cmdcard');if(fsOpen)fsTabs('sm-repcard');else{const e=$('sm-repcard');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start',behavior:'smooth'})}}
 
  function summary(){const st=stats(),d=SIM.d,A=analyse();return['AFTER-ACTION SUMMARY · '+(SIMSC[cur]?SIMSC[cur].n:'Custom scenario'),cmdLine(),'Landscape: '+SIM.W.name+' · fuel: '+FUELS[$v('sm-fuel')].n,'Clock: '+hm(cond().m)+' ('+d.tick*DT+' min since the start)','Outcome: '+(d.ended?'no active fire at '+d.ended:'still burning'),outcome(),'Units sent: '+d.units.filter(u=>u.dep).length+' · lost '+d.lost+' · withdrawn '+d.overrun,'Line built: '+d.built*CSZ+' m · water used: '+d.waterUsed+' L','Peak head flame length: '+d.peak.toFixed(1)+' m · spot fires: '+d.spots,'DECISIONS',...d.log].join('\n')}
@@ -1452,7 +1453,7 @@ function renderNative(){const b=$('an-body');if(!b)return;b.innerHTML='';const I
  gs.forEach(g=>{const l=document.createElement('label');l.className='inl';l.style.cssText='font-size:15px;color:var(--tx)';const c=document.createElement('input');c.type='checkbox';c.checked=!!g.watched;c.onchange=()=>{const names=[...b.querySelectorAll('input[data-g]')].filter(x=>x.checked).map(x=>x.dataset.g);aif('setWatched',JSON.stringify(names))};c.dataset.g=g.name;l.append(c,document.createTextNode(' '+g.name));b.append(l)})}
 function renderShare(){const r=$('sh-rows');if(!r)return;r.innerHTML=row('Web app',esc(PAGES_URL))+row('Android app',esc(REL_URL))}
 const shareText=()=>'APP IT FIRE, forestry fire operations.\nWeb app (works offline once opened): '+PAGES_URL+'\nAndroid app (updates itself): '+REL_URL;
-$('sh-wa').onclick=()=>{if(window.AIF)aif('share',shareText());else window.open('https://wa.me/?text='+encodeURIComponent(shareText()),'_blank')};
+$('sh-wa').onclick=()=>{if(window.AIF)aif('share',appSig(shareText()));else window.open('https://wa.me/?text='+encodeURIComponent(appSig(shareText())),'_blank')};
 $('sh-copy').onclick=()=>copy(shareText());
 window.aifRefresh=()=>{try{renderInbox();renderNative();renderAll()}catch(e){}};
 let schT=null;window.schedSoon=()=>{clearTimeout(schT);schT=setTimeout(schedNow,2000)};
@@ -1461,7 +1462,8 @@ function schedNow(){if(!window.AIF)return;const now=Date.now(),L=[];
  const a=alertNow();if(a&&a.c.e){const nx=a.c.e.at+a.lv.every*60000;if(nx>now&&nx-now<24*3600e3){const h=new Date(nx).getHours();if(h>=6&&h<19)L.push({id:'fdi',at:nx,t:'FDI reading due',x:'Take the next FDI reading. '+a.lv.n})}}
  for(let k=0;k<3;k++){const d=new Date();d.setDate(d.getDate()+k);d.setHours(6,30,0,0);if(d.getTime()>now)L.push({id:'day'+k,at:d.getTime(),t:'Good morning',x:'Take the FDI and complete the daily readiness checks.'})}
  try{(window.opsReminders?opsReminders(now):[]).forEach(r=>L.push(r))}catch(e){}
- aif('schedule',JSON.stringify(L))}
+ try{(window.hubReminders?hubReminders(now):[]).forEach(r=>L.push(r))}catch(e){}
+ aif('schedule',JSON.stringify(window.hubFilterL?hubFilterL(L):L))}
 const boot2=()=>{renderInbox();renderNative();renderShare();autoWx();if(window.AIF)schedNow()};
 const boot=d=>{load(d);if(S.f.co===undefined){S.f.co='York';S.f.area='Graskop';S.f.farm='Dkp'}S.f['rn-date']=todayKey();shiftFc();buildFc();wire();snapFc();renderTip();renderChecks();renderRoad();renderAll();renderAcademy();const h=location.hash.slice(1);if(['today','fdi','checks','tools','reports','plan','academy','more'].includes(h))go(h);boot2()};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();
@@ -1480,8 +1482,8 @@ const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?0:n
 const body=()=>document.getElementById('ops-body');
 const inits=()=>{S.un=S.un||[];S.faults=S.faults||[];S.ucl=S.ucl||{};S.fl=S.fl||[];S.fitT=S.fitT||{};S.fdone=S.fdone||{};S.aar=S.aar||{};S.ws=S.ws||{name:'',tel:''}};
 const opt=(arr,sel)=>arr.map(a=>{const v=Array.isArray(a)?a[0]:a,t=Array.isArray(a)?a[1]:a;return'<option value="'+esc(v)+'"'+(String(v)===String(sel)?' selected':'')+'>'+esc(t)+'</option>'}).join('');
-const share=t=>{const u='https://wa.me/?text='+encodeURIComponent(t);if(window.AIF&&window.aj){try{AIF.openUrl(u);return}catch(e){}}window.open(u,'_blank')};
-const copy=t=>{try{navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast('Could not copy'))}catch(e){toast('Could not copy')}};
+const share=t=>{t=appSig(t);const u='https://wa.me/?text='+encodeURIComponent(t);if(window.AIF&&window.aj){try{AIF.openUrl(u);return}catch(e){}}window.open(u,'_blank')};
+const copy=t=>{t=appSig(t);try{navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast('Could not copy'))}catch(e){toast('Could not copy')}};
 /* ---------- units ---------- */
 const UTYPES=['LDV / bakkie sprayer','Medium tanker','Heavy tanker','Crew carrier','Grader / machine','Other vehicle'];
 const SEV=[['Minor','Minor: still usable, fix when convenient'],['Major','Major: repair soon, use with care'],['Critical','Critical: do not use, out of service']];
@@ -1723,6 +1725,209 @@ inject();
 const _go=window.go;window.go=function(n){_go(n);if(n==='ops')render();if(n==='today')refreshToday()};
 const _ra=window.renderAll;window.renderAll=function(){_ra.apply(this,arguments);try{refreshToday();if(document.getElementById('s-ops')&&document.getElementById('s-ops').classList.contains('on'))render()}catch(e){console.error(e)}};
 try{inits();refreshToday()}catch(e){}
+})();
+
+</script>
+<script>
+/* ===== Hub: menu, login, profile, schedule, notifications, settings ===== */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lk=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+S.prof=S.prof||{};S.sch=S.sch||[];S.nt=S.nt||{};S.set=S.set||{};
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e};
+const btn=(t,fn,ghost)=>{const b=el('button',ghost?'ghost':'',t);b.onclick=fn;return b};
+const sv=()=>{save()};
+window.hubEsc=esc;window.hubLk=lk;window.hubUid=uid;
+
+/* ---------- styles ---------- */
+const st=el('style');st.textContent=`
+#hub-splash,#hub-login{position:fixed;inset:0;z-index:100;background:radial-gradient(ellipse at 50% 65%,#3a1606 0,#120d09 55%,#0b0907 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--tx);padding:24px;text-align:center}
+#hub-splash{transition:opacity .5s}#hub-splash.out{opacity:0;pointer-events:none}
+#hub-splash .fl{font-size:92px;line-height:1;filter:drop-shadow(0 0 22px #ff7a1a);animation:hflick 1.1s ease-in-out infinite alternate;transform-origin:50% 90%}
+@keyframes hflick{0%{transform:scale(.94) rotate(-2deg);filter:drop-shadow(0 0 14px #ff7a1a)}50%{transform:scale(1.04) rotate(1.5deg)}100%{transform:scale(1) rotate(-1deg);filter:drop-shadow(0 0 30px #ffb347)}}
+#hub-splash .nm{font-size:30px;font-weight:800;letter-spacing:.14em;margin-top:14px;animation:hrise .9s ease both}
+#hub-splash .nm i{color:var(--ac);font-style:normal}
+#hub-splash .tg{color:var(--mu);font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-top:6px;animation:hrise 1.2s ease both}
+@keyframes hrise{from{opacity:0;transform:translateY(12px);letter-spacing:.4em}to{opacity:1;transform:none}}
+#hub-splash .ld{width:150px;height:4px;background:#2a211a;border-radius:4px;margin-top:26px;overflow:hidden}
+#hub-splash .ld i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7a1a,#ffd36b);animation:hload 1.5s ease forwards}
+@keyframes hload{to{width:100%}}
+#hub-login{overflow:auto;justify-content:flex-start;padding-top:9vh}
+#hub-login .box{width:100%;max-width:380px;text-align:left}
+#hub-login h1{font-size:22px;margin:0 0 4px;text-align:center}
+#hub-login .pin{letter-spacing:.6em;text-align:center;font-size:26px}
+.hubgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:block;text-align:left;background:#120f0c;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:600;min-height:78px}
+.tile span{display:block;font-size:24px;margin-bottom:4px}.tile small{display:block;color:var(--mu);font-weight:400;font-size:11.5px;margin-top:2px;line-height:1.3}
+.tile .bdg{float:right;background:var(--bad);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px}
+.sch{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.sch:last-child{border:0}
+.sch input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ok)}.sch .t{flex:1}.sch small{color:var(--mu);display:block}
+.sch.late .t b{color:var(--bad)}.sch.done .t b{text-decoration:line-through;color:var(--mu)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.chips label{display:flex;align-items:center;gap:4px;margin:0;border:1px solid var(--line);border-radius:99px;padding:5px 10px;color:var(--tx);font-size:13px}.chips input{width:auto}
+.sw{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}.sw:last-child{border:0}.sw small{display:block;color:var(--mu)}.sw input{width:24px;height:24px;flex:none;accent-color:var(--ok)}
+.hubpg .back{margin-bottom:8px}
+@media (max-width:360px){.hubgrid{gap:8px}.tile{padding:10px}}`;
+document.head.appendChild(st);
+
+/* ---------- pages ---------- */
+const main=document.querySelector('main');
+const PAGES={};
+function page(id,title,sub){const s=el('section');s.id='s-'+id;s.className='hubpg';s.innerHTML='<div class="row back" style="margin:0 0 8px"><button class="ghost" data-go="more">‹ More</button></div><div class="card" style="padding:12px 14px"><h2 style="margin:0">'+title+'</h2>'+(sub?'<p class="note" style="margin:4px 0 0">'+sub+'</p>':'')+'</div><div id="b-'+id+'"></div>';main.appendChild(s);PAGES[id]=s;s.querySelector('[data-go]').onclick=()=>go('more');return $('b-'+id)}
+window.hubPage=page;
+function adopt(body,node){if(node)body.appendChild(node);return node}
+const cardOf=h2=>[...document.querySelectorAll('#s-more .card')].find(c=>{const h=c.querySelector('h2');return h&&h.textContent.trim()===h2});
+window.hubCardOf=cardOf;
+
+/* ---------- signature helper for files ---------- */
+window.hubSigLine=()=>'\u{1F525} APP IT FIRE'+(S.prof.name?' \u00b7 '+S.prof.name:'')+(S.f.co?' \u00b7 '+S.f.co:'');
+window.hubDownload=function(name,text,mime){const t=/\.json$/.test(name)?text:appSig(text);try{const b=new Blob([t],{type:mime||'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name.replace(/[^A-Za-z0-9._ -]/g,'');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){toast('Download blocked: use Copy instead')}};
+/* draw the signature onto a canvas */
+window.hubMark=function(cv){const c=cv.getContext('2d'),w=cv.width,h=cv.height,f=Math.max(12,Math.round(w/38));c.save();c.font='700 '+f+'px sans-serif';c.textBaseline='bottom';c.textAlign='right';const t='\u{1F525} APP IT FIRE'+(S.prof.name?' \u00b7 '+S.prof.name:'');const tw=c.measureText(t).width;c.fillStyle='rgba(0,0,0,.55)';c.fillRect(w-tw-f*1.2,h-f*1.9,tw+f*1.2,f*1.9);c.fillStyle='#ffd9b0';c.fillText(t,w-f*.6,h-f*.45);c.restore()};
+
+/* ---------- splash and login ---------- */
+const splash=el('div');splash.id='hub-splash';splash.innerHTML='<div class="fl">\u{1F525}</div><div class="nm">APP IT <i>FIRE</i></div><div class="tg">Forestry fire operations</div><div class="ld"><i></i></div>';document.body.appendChild(splash);
+let gated=false;
+function hashPin(p){const s='aif|'+p;if(window.crypto&&crypto.subtle&&window.TextEncoder){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''))}let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return Promise.resolve('x'+h)}
+let UNL=false;function unlocked(){return UNL}
+function setUnl(v){UNL=!!v}
+function closeLogin(){const l=$('hub-login');if(l)l.remove()}
+function showRegister(){closeLogin();const L=el('div');L.id='hub-login';L.innerHTML='<div class="box"><div style="text-align:center;font-size:46px">\u{1F525}</div><h1>Welcome to APP IT FIRE</h1><p class="note" style="text-align:center;margin:0 0 10px">Set up your profile. It stays on this phone.</p><div class="card"><label for="rg-n">Your name</label><input id="rg-n" autocomplete="name" value="'+esc(S.f['pf-name']||'')+'"><label for="rg-c">Company</label><input id="rg-c" value="'+esc(S.f.co||'')+'"><label for="rg-p">Position</label><input id="rg-p" list="hub-pos" placeholder="Forester" value="'+esc(S.prof.pos||'')+'"><datalist id="hub-pos"><option value="Forester"><option value="Assistant forester"><option value="Supervisor"><option value="Fire boss"><option value="Crew leader"><option value="Manager"></datalist><label for="rg-k">Key fire role</label><select id="rg-k"><option>Fire boss</option><option>Supervisor</option><option>Crew leader</option><option>Firefighter</option><option>Management</option><option>Other</option></select><label for="rg-pin">PIN to lock the app (4 digits, optional)</label><input id="rg-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="----"><p class="note">The PIN only locks the app on this phone. It is not an online account.</p><div class="row"><button id="rg-go">Start</button><button class="ghost" id="rg-skip">Skip for now</button></div></div></div>';document.body.appendChild(L);
+ if(S.f['pf-role'])$('rg-k').value=S.f['pf-role'];
+ $('rg-go').onclick=async()=>{const n=$('rg-n').value.trim();if(!n){toast('Enter your name');return}const pin=$('rg-pin').value.trim();if(pin&&!/^\d{4}$/.test(pin)){toast('PIN must be 4 digits');return}
+  S.prof.name=n;S.prof.co=$('rg-c').value.trim();S.prof.pos=$('rg-p').value.trim();S.f['pf-name']=n;S.f['pf-role']=$('rg-k').value;if(S.prof.co)S.f.co=S.prof.co;if(pin)S.prof.ph=await hashPin(pin);S.prof.skip=0;sv();syncInputs();setUnl(true);closeLogin();renderAll();toast('Welcome, '+n)};
+ $('rg-skip').onclick=()=>{S.prof.skip=1;sv();setUnl(true);closeLogin()}}
+function showPin(){closeLogin();const L=el('div');L.id='hub-login';L.innerHTML='<div class="box"><div style="text-align:center;font-size:46px">\u{1F525}</div><h1>'+esc(S.prof.name||'APP IT FIRE')+'</h1><p class="note" style="text-align:center;margin:0 0 10px">Enter your PIN</p><div class="card"><input id="lg-pin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="----"><div class="row"><button id="lg-go">Unlock</button></div><p class="note" id="lg-m"></p><div class="row"><button class="ghost" id="lg-fg">Forgot PIN</button></div></div></div>';document.body.appendChild(L);
+ const go2=async()=>{const p=$('lg-pin').value;if(p.length<4)return;if(await hashPin(p)===S.prof.ph){setUnl(true);closeLogin()}else{$('lg-m').textContent='Wrong PIN. Try again.';$('lg-pin').value=''}};
+ $('lg-go').onclick=go2;$('lg-pin').oninput=()=>{if($('lg-pin').value.length>=4)go2()};
+ $('lg-fg').onclick=()=>{const n=prompt('To remove the PIN, type your name exactly as saved:');if(n&&n.trim().toLowerCase()===String(S.prof.name||'').trim().toLowerCase()){delete S.prof.ph;sv();setUnl(true);closeLogin();toast('PIN removed. Set a new one in Settings.')}else if(n!==null)toast('Name did not match')};
+ setTimeout(()=>{const i=$('lg-pin');if(i)i.focus()},100)}
+function gate(){if(gated)return;gated=true;if(!S.prof.name&&!S.prof.skip)showRegister();else if(S.prof.ph&&!unlocked())showPin()}
+function syncInputs(){['pf-name','pf-role','co'].forEach(id=>{const e=$(id);if(e&&S.f[id]!==undefined)e.value=S.f[id]})}
+let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now()}else if(S.prof.ph&&hid&&Date.now()-hid>(S.set.lockMin===undefined?10:S.set.lockMin)*60000&&(S.set.lockMin!==0)){setUnl(false);if(!$('hub-login'))showPin()}});
+const hideSplash=()=>{splash.classList.add('out');setTimeout(()=>{splash.remove();gate()},500)};
+splash.onclick=hideSplash;setTimeout(hideSplash,1700);
+window.hubLock=()=>{if(S.prof.ph){setUnl(false);showPin()}else toast('Set a PIN in Settings first')};
+/* keep profile name in step with the profile card */
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='pf-name'){S.prof.name=e.target.value.trim();save()}if(e.target&&e.target.id==='co'){S.prof.co=e.target.value.trim()}});
+
+/* ---------- nav and More hub ---------- */
+const nav=document.querySelector('nav');
+nav.innerHTML='<button data-go="today" class="on"><span>\u{1F525}</span>Today</button><button data-go="fdi"><span>\u{1F321}\uFE0F</span>Weather</button><button data-go="checks"><span>\u2705</span>Ready</button><button data-go="reports"><span>\u{1F4AC}</span>Fires</button><button data-go="academy"><span>\u{1F393}</span>Learn</button><button data-go="more"><span>\u2630</span>More</button>';
+nav.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+const NAVMAP={tools:'checks',plan:'checks',ops:'checks',cal:'fdi',site:'fdi'};
+const _go=window.go;window.go=function(n){_go(n);const hubp=PAGES[n]||['tools','plan','ops'].includes(n);if(hubp){const on=NAVMAP[n]||'more';nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.go===on))}if(n==='more')renderHub();if(PAGES[n]&&PAGES[n].render)PAGES[n].render();if(window.hubOnGo)window.hubOnGo(n)};
+document.querySelectorAll('section').forEach(s=>{});
+const TILES=[
+['profile','\u{1F464}','My profile','Name, role, teams, resources'],
+['sched','\u{1F4C5}','My schedule','Daily and weekly tasks you tick off'],
+['site','\u{1F327}\uFE0F','Rain and site weather','Gauge and readings, WhatsApp text'],
+['ready2','\u{1F6E1}\uFE0F','Readiness plans','Standby, code red, mop-up, mode'],
+['tools','\u{1F9EE}','Calculators and points','ETA, water, refill, distance, key points'],
+['plan','\u{1F333}','Fire protection','Firebreaks, burns, plans, progress'],
+['ops','\u{1F4CB}','Post-fire reports','Fire reviews, units, crew fitness'],
+['poster','\u{1F5BC}\uFE0F','Posters','Share safety and alert posters'],
+['pol','\u{1F4DC}','Policies and orders','Standing fire orders and rules'],
+['cal','\u{1F5D3}\uFE0F','Calendar','FDI, rain, fires, tasks'],
+['notif','\u{1F514}','Notifications','Choose what alerts you'],
+['rep','\u{1F4CA}','Reports','Daily, rain, weather and fire'],
+['wa','\u{1F4F1}','WhatsApp and Android','Pick groups, notification access'],
+['bk','\u2B07\uFE0F','Backup and sharing','Download, restore, share the app'],
+['set','\u2699\uFE0F','Settings','PIN, lock, signature, about']];
+const hubTop=el('div','card');hubTop.id='hub-menu';hubTop.innerHTML='<h2>Menu</h2><div class="hubgrid" id="hub-grid"></div>';
+const sm=$('s-more');sm.insertBefore(hubTop,sm.firstChild);
+window.hubTiles=TILES;window.hubBadge={};
+function renderHub(){const g=$('hub-grid');g.innerHTML='';TILES.filter(t=>$('s-'+t[0])).forEach(t=>{const b=el('button','tile','<span>'+t[1]+'</span>'+esc(t[2])+((window.hubBadge[t[0]]||0)?'<b class="bdg">'+window.hubBadge[t[0]]+'</b>':'')+'<small>'+esc(t[3])+'</small>');b.onclick=()=>go(t[0]);g.appendChild(b)});
+ [...sm.children].forEach(c=>{if(c!==hubTop)c.hidden=true})}
+renderHub();
+
+/* ---------- profile page ---------- */
+const pb=page('profile','My profile','Who you are, your teams and what you control.');
+const extra=el('div','card');extra.innerHTML='<h2>Position and contact</h2><label for="hp-co">Company</label><input id="hp-co" placeholder="Company"><label for="hp-pos">Position</label><input id="hp-pos" list="hub-pos2" placeholder="Forester"><datalist id="hub-pos2"><option value="Forester"><option value="Assistant forester"><option value="Supervisor"><option value="Fire boss"><option value="Crew leader"><option value="Manager"></datalist><label for="hp-tel">Phone</label><input id="hp-tel" type="tel" placeholder="Phone number"><label for="hp-area">Area of responsibility</label><input id="hp-area" placeholder="Compartments or farms you cover">';
+pb.appendChild(extra);
+[['hp-co','co'],['hp-pos','pos'],['hp-tel','tel'],['hp-area','area']].forEach(([id,k])=>{const i=$(id);i.value=k==='co'?(S.f.co||S.prof.co||''):(S.prof[k]||'');i.oninput=()=>{S.prof[k]=i.value.trim();if(k==='co'){S.f.co=i.value;if($('co'))$('co').value=i.value}sv()}});
+const oldProf=cardOf('My profile');if(oldProf){oldProf.querySelector('h2').textContent='Key fire role and responsibilities';pb.appendChild(oldProf)}
+const oldHr=cardOf('My human resources');if(oldHr){oldHr.querySelector('h2').textContent='Teams and crews';pb.appendChild(oldHr)}
+const resCard=el('div','card');resCard.id='hub-res';pb.appendChild(resCard);
+function renderRes(){const U=S.un||[],I=S.inv||[],R=S.res||[];let h='<h2>Resources in my control</h2><p class="note" style="margin:0 0 6px">Fleet number, registration, capacity and tools for each unit.</p>';
+ if(!U.length)h+='<p class="note">No units yet. Add vehicles and trailers in Units.</p>';
+ U.forEach(u=>{h+='<details><summary>'+esc(u.name)+(u.reg?' \u00b7 '+esc(u.reg):'')+'</summary><div><div class="g2"><div><label>Fleet number</label><input data-u="'+u.id+'" data-k="fleet" value="'+esc(u.fleet||'')+'"></div><div><label>Registration</label><input data-u="'+u.id+'" data-k="reg" value="'+esc(u.reg||'')+'"></div></div><div class="g2"><div><label>Capacity (litres or seats)</label><input data-u="'+u.id+'" data-k="cap" value="'+esc(u.cap||'')+'"></div><div><label>Water pump</label><input data-u="'+u.id+'" data-k="pump" placeholder="e.g. 5 L/s" value="'+esc(u.pump||'')+'"></div></div><label>Tools carried</label><input data-u="'+u.id+'" data-k="tools" value="'+esc(u.tools||'')+'" placeholder="Beaters, knapsacks, hose..."></div></details>'});
+ h+='<div class="res"><div><span>Units</span><span>'+U.length+'</span></div><div><span>Tool inventory items</span><span>'+I.length+'</span></div><div><span>People and equipment listed</span><span>'+R.length+'</span></div></div><div class="row"><button data-open="units" class="ghost">Open units</button><button class="ghost" data-go="plan">Tool inventory</button><button class="ghost" data-go="checks">People and equipment</button></div>';
+ resCard.innerHTML=h;resCard.querySelectorAll('input[data-u]').forEach(i=>i.oninput=()=>{const u=(S.un||[]).find(x=>x.id===i.dataset.u);if(u){u[i.dataset.k]=i.value;sv()}});
+ resCard.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));const ou=resCard.querySelector('[data-open]');if(ou)ou.onclick=()=>{if(window.opsOpen)window.opsOpen('units');else go('checks')}}
+PAGES.profile.render=renderRes;
+
+/* ---------- schedule engine ---------- */
+const CAT={sch:'My task',check:'Readiness check',drill:'Drill or training',fit:'Fitness',stby:'Standby',wx:'Weather or rain reading',mop:'Mop-up check',prot:'Fire protection work',unit:'Vehicle or tools'};
+function isDue(t,d){const dw=d.getDay();if(t.fr==='daily')return true;if(t.fr==='wkdays')return dw>=1&&dw<=5;if(t.fr==='weekly')return (t.dw||[]).includes(dw);if(t.fr==='monthly')return d.getDate()===(+t.dm||1);if(t.fr==='once')return t.dt===lk(d);return false}
+function occ(t,d){const [h,m]=(t.tm||'08:00').split(':').map(Number);const x=new Date(d);x.setHours(h||0,m||0,0,0);return x}
+function dueToday(){const n=new Date(),k=lk(n),o=[];(S.sch||[]).forEach(t=>{if(t.on===0)return;if(isDue(t,n))o.push({t,k,at:occ(t,n),done:!!(t.done||{})[k]})});return o.sort((a,b)=>a.at-b.at)}
+window.hubDue=dueToday;
+function fr(t){return {daily:'Every day',wkdays:'Weekdays',weekly:'Weekly: '+(t.dw||[]).map(i=>DOW[i]).join(', '),monthly:'Monthly on day '+(t.dm||1),once:'Once: '+(t.dt||'')}[t.fr]||''}
+const sb=page('sched','My schedule','Daily and weekly actions. Tick them off. They remind you if notifications are on.');
+const tCard=el('div','card');tCard.innerHTML='<h2>Due today <span class="pill" id="sc-n"></span></h2><div id="sc-today"></div>';
+const aCard=el('div','card');aCard.innerHTML='<h2>Add a task</h2><label for="sc-t">What must be done</label><input id="sc-t" placeholder="Inspect firebreak on compartment 12"><div class="g2"><div><label for="sc-c">Type</label><select id="sc-c"></select></div><div><label for="sc-tm">Time</label><input id="sc-tm" type="time" value="08:00"></div></div><label for="sc-f">How often</label><select id="sc-f"><option value="daily">Every day</option><option value="wkdays">Weekdays</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="once">Once</option></select><div id="sc-x"></div><div class="inl"><input type="checkbox" id="sc-nt" checked><label for="sc-nt" style="margin:0;color:var(--tx)">Remind me with a notification</label></div><div class="row"><button id="sc-add">Add task</button><button class="ghost" id="sc-set">Add a typical forester set</button></div>';
+const lCard=el('div','card');lCard.innerHTML='<h2>All my tasks</h2><div id="sc-all"></div>';
+sb.append(tCard,aCard,lCard);
+Object.keys(CAT).forEach(k=>$('sc-c').appendChild(el('option','',CAT[k])).value=k);
+function fx(){const f=$('sc-f').value,x=$('sc-x');if(f==='weekly')x.innerHTML='<label>Days</label><div class="chips">'+DOW.map((d,i)=>'<label><input type="checkbox" data-d="'+i+'">'+d+'</label>').join('')+'</div>';else if(f==='monthly')x.innerHTML='<label for="sc-dm">Day of month</label><input id="sc-dm" type="number" min="1" max="31" value="1">';else if(f==='once')x.innerHTML='<label for="sc-dt">Date</label><input id="sc-dt" type="date" value="'+lk()+'">';else x.innerHTML=''}
+$('sc-f').onchange=fx;fx();
+function addTask(o){S.sch.push(Object.assign({id:uid(),on:1,nt:1,done:{}},o));}
+$('sc-add').onclick=()=>{const t=$('sc-t').value.trim();if(!t){toast('Say what must be done');return}const f=$('sc-f').value,o={t,cat:$('sc-c').value,fr:f,tm:$('sc-tm').value||'08:00',nt:$('sc-nt').checked?1:0};if(f==='weekly'){o.dw=[...document.querySelectorAll('#sc-x [data-d]:checked')].map(i=>+i.dataset.d);if(!o.dw.length){toast('Pick at least one day');return}}if(f==='monthly')o.dm=+$('sc-dm').value||1;if(f==='once')o.dt=$('sc-dt').value||lk();addTask(o);$('sc-t').value='';sv();renderSched();toast('Task added')};
+$('sc-set').onclick=()=>{if((S.sch||[]).some(t=>t.std)&&!confirm('A typical set exists. Add it again?'))return;const L=[['Take the FDI reading','wx','wkdays','08:00'],['Take the afternoon FDI reading','wx','wkdays','13:00'],['Daily readiness checks (vehicles, crew, water)','check','daily','07:00'],['Read the rain gauge','wx','daily','08:00'],['Inspect firebreaks','prot','weekly','09:00',[5]],['Check mop-up on open fires','mop','daily','10:00'],['Fitness session with crew','fit','weekly','16:00',[2,4]],['Drill: tanker and crew deployment','drill','monthly','14:00',null,1],['Weekly standby roster for next week','stby','weekly','15:00',[5]],['Service due check on vehicles','unit','weekly','08:30',[1]]];L.forEach(a=>addTask({t:a[0],cat:a[1],fr:a[2],tm:a[3],dw:a[4]||undefined,dm:a[5]||undefined,std:1}));sv();renderSched();toast('Typical set added. Edit or remove what you do not need.')};
+function renderSched(){const D=dueToday(),now=Date.now(),left=D.filter(x=>!x.done).length;$('sc-n').textContent=left+' left';
+ const row=x=>{const late=!x.done&&x.at.getTime()<now-30*60000;const d=el('div','sch'+(x.done?' done':'')+(late?' late':''));d.innerHTML='<input type="checkbox" '+(x.done?'checked':'')+' aria-label="Done"><div class="t"><b>'+esc(x.t.t)+'</b><small>'+String(x.at.getHours()).padStart(2,'0')+':'+String(x.at.getMinutes()).padStart(2,'0')+' \u00b7 '+esc(CAT[x.t.cat]||'')+(late?' \u00b7 overdue':'')+'</small></div>';d.querySelector('input').onchange=e=>{x.t.done=x.t.done||{};if(e.target.checked)x.t.done[x.k]=Date.now();else delete x.t.done[x.k];sv();renderSched();if(window.hubTodayCard)hubTodayCard()};return d};
+ const T=$('sc-today');T.innerHTML='';if(!D.length)T.innerHTML='<p class="note" style="margin:0">Nothing due today. Add tasks below.</p>';D.forEach(x=>T.appendChild(row(x)));
+ const A=$('sc-all');A.innerHTML='';if(!S.sch.length)A.innerHTML='<p class="note" style="margin:0">No tasks yet.</p>';S.sch.forEach(t=>{const d=el('div','sch');d.innerHTML='<div class="t"><b>'+esc(t.t)+'</b><small>'+esc(fr(t))+' \u00b7 '+esc(t.tm||'')+' \u00b7 '+esc(CAT[t.cat]||'')+(t.nt?' \u00b7 \u{1F514}':' \u00b7 no alert')+(t.on===0?' \u00b7 paused':'')+'</small></div>';const tg=btn(t.on===0?'Resume':'Pause',()=>{t.on=t.on===0?1:0;sv();renderSched()},1);const rm=btn('Delete',()=>{if(confirm('Delete this task?')){S.sch=S.sch.filter(x=>x!==t);sv();renderSched()}},1);d.append(tg,rm);A.appendChild(d)});
+ if(window.hubTodayCard)hubTodayCard()}
+PAGES.sched.render=renderSched;
+/* Today card */
+const tdc=el('div','card');tdc.id='hub-today';tdc.hidden=true;const stoday=$('s-today');stoday.insertBefore(tdc,stoday.children[1]||null);
+window.hubTodayCard=function(){const D=dueToday(),now=Date.now();if(!D.length){tdc.hidden=true;return}tdc.hidden=false;const left=D.filter(x=>!x.done);tdc.innerHTML='<h2>My tasks today <span class="pill'+(left.length?' wip':' ok')+'">'+(left.length?left.length+' left':'all done')+'</span></h2>';D.slice(0,6).forEach(x=>{const late=!x.done&&x.at.getTime()<now-30*60000;const d=el('div','sch'+(x.done?' done':'')+(late?' late':''));d.innerHTML='<input type="checkbox" '+(x.done?'checked':'')+' aria-label="Done"><div class="t"><b>'+esc(x.t.t)+'</b><small>'+String(x.at.getHours()).padStart(2,'0')+':'+String(x.at.getMinutes()).padStart(2,'0')+(late?' \u00b7 overdue':'')+'</small></div>';d.querySelector('input').onchange=e=>{x.t.done=x.t.done||{};if(e.target.checked)x.t.done[x.k]=Date.now();else delete x.t.done[x.k];sv();hubTodayCard()};tdc.appendChild(d)});const r=el('div','row');r.appendChild(btn('Open my schedule',()=>go('sched'),1));tdc.appendChild(r)};
+window.hubReminders=function(now){const L=[],n=new Date();(S.sch||[]).forEach(t=>{if(t.on===0||!t.nt)return;for(let k=0;k<3;k++){const d=new Date(n);d.setDate(n.getDate()+k);if(!isDue(t,d))continue;const key=lk(d);if((t.done||{})[key])continue;const at=occ(t,d).getTime();if(at>now&&at-now<48*3600e3)L.push({id:'sch'+t.id+key,at,t:'Task due',x:t.t})}});return L};
+
+/* ---------- notification preferences ---------- */
+const NC=[['fires','Fire monitoring checks','Open fires due for a check'],['fdi','FDI readings','Next reading due'],['wx','Weather and rain readings','Scheduled gauge and site readings'],['checks','Daily readiness checks','Morning prompt and incomplete checks'],['sch','My schedule tasks','Tasks you set with alerts on'],['units','Unit services and faults','Service due and open faults'],['fit','Fitness and drills','Training and tests due'],['prot','Firebreaks and protection work','Inspections and past-target jobs'],['mop','Mop-up and fire follow-up','Mop-up reminders matched to FDI'],['res','Resources due back','People or kit returning'],['stby','Standby roster','Duty changes'],['crit','Code red and activation','Important activation notices']];
+window.hubCat=function(r){const s=((r.id||'')+' '+(r.t||'')+' '+(r.x||'')).toLowerCase();
+ if(r.cat)return r.cat;if(/^sch/.test(r.id||''))return 'sch';if(/^mop|mop-up|mop up/.test(s))return 'mop';if(/code red|activat/.test(s))return 'crit';if(/^fire|fire check/.test(s))return 'fires';if(/fdi reading|^fdi/.test(s))return 'fdi';if(/rain gauge|site weather|weather reading/.test(s))return 'wx';if(/readiness|good morning|^day/.test(s))return 'checks';if(/service|fault|checklist|unit/.test(s))return 'units';if(/fitness|drill|retest|training/.test(s))return 'fit';if(/firebreak|overdue:|never done|past target/.test(s))return 'prot';if(/due back/.test(s))return 'res';if(/standby|roster/.test(s))return 'stby';return 'sch'};
+window.hubAllow=r=>S.nt[window.hubCat(r)]!==0;
+const nb=page('notif','Notifications','Choose which alerts you get. Switch off what you do not need.');
+const nCard=el('div','card');nCard.innerHTML='<h2>Alert me about</h2><div id="nt-l"></div><p class="note">Alerts ring your phone when the Android app is installed. They also show in Reminders on the Today tab.</p><div class="row" id="nt-r"></div>';nb.appendChild(nCard);
+function renderNotif(){const l=$('nt-l');l.innerHTML='';NC.forEach(c=>{const d=el('div','sw','<div><b>'+c[1]+'</b><small>'+c[2]+'</small></div><input type="checkbox" '+(S.nt[c[0]]!==0?'checked':'')+' aria-label="'+c[1]+'">');d.querySelector('input').onchange=e=>{S.nt[c[0]]=e.target.checked?1:0;sv();if(window.schedNow)schedNow()};l.appendChild(d)});const r=$('nt-r');r.innerHTML='';r.append(btn('Switch all on',()=>{S.nt={};sv();renderNotif()},1),btn('Switch all off',()=>{NC.forEach(c=>S.nt[c[0]]=0);sv();renderNotif()},1));if(window.AIF)r.append(btn('Send a test alert',()=>aif('notify','APP IT FIRE|Test alert. If you can read this, alerts work.')))}
+PAGES.notif.render=renderNotif;
+/* filter in-app reminders */
+const _rem=window.reminders;window.reminders=function(){let o=_rem.apply(this,arguments)||[];try{o=o.filter(r=>window.hubAllow(r));const n=Date.now();dueToday().forEach(x=>{if(!x.done&&x.at.getTime()<n&&x.t.nt&&S.nt.sch!==0)o.push({late:x.at.getTime()<n-30*60000,t:'Task due '+String(x.at.getHours()).padStart(2,'0')+':'+String(x.at.getMinutes()).padStart(2,'0')+': '+x.t.t})});(window.hubRemExtra?hubRemExtra():[]).forEach(r=>{if(window.hubAllow(r))o.push(r)})}catch(e){}return o};
+
+/* ---------- WhatsApp/Android, backup, settings pages ---------- */
+const wb=page('wa','WhatsApp and Android','Choose which WhatsApp groups the app reads, and turn on alerts.');
+adopt(wb,$('an-card'));const an=$('an-card');if(an)an.querySelector('h2').textContent='Groups and alerts';
+const bkb=page('bk','Backup and sharing','Keep your data safe and share the app.');
+adopt(bkb,cardOf('Backup and restore'));adopt(bkb,cardOf('Share this app'));
+const dl=el('div','card');dl.innerHTML='<h2>Download</h2><p class="note" style="margin:0 0 6px">Downloads carry the APP IT FIRE signature.</p><div class="row"><button id="dl-bk">Download backup file</button><button class="ghost" id="dl-sm">Download summary</button></div>';bkb.appendChild(dl);
+$('dl-bk').onclick=()=>hubDownload('APP-IT-FIRE-backup-'+lk()+'.json',JSON.stringify(Object.assign({_app:'APP IT FIRE \u{1F525} backup'},S)),'application/json');
+$('dl-sm').onclick=()=>hubDownload('APP-IT-FIRE-summary-'+lk()+'.txt',(typeof buildReport==='function'?buildReport():'APP IT FIRE'),'text/plain');
+const stb=page('set','Settings','Lock, signature and about.');
+const sCard=el('div','card');sCard.innerHTML='<h2>Lock</h2><div class="sw"><div><b>PIN</b><small id="st-pin"></small></div><button class="ghost" id="st-pb">Set PIN</button></div><label for="st-lm">Lock the app after being away</label><select id="st-lm"><option value="0">Only when it starts</option><option value="2">2 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option></select><div class="row"><button class="ghost" id="st-lock">Lock now</button><button class="ghost" id="st-out">Edit start-up profile</button></div>';
+const gCard=el('div','card');gCard.innerHTML='<h2>Signature</h2><p class="note" style="margin:0">Every copy, share, download and picture carries a line saying APP IT FIRE and your name. This cannot be switched off.</p><div class="res" id="st-sig"></div>';
+stb.append(sCard,gCard);
+const aboutD=el('details');aboutD.innerHTML='<summary>About and build plan</summary><div id="st-about"></div>';stb.appendChild(aboutD);
+adopt($('st-about'),cardOf('Build order'));adopt($('st-about'),cardOf('Code Red (planned)'));
+function renderSet(){$('st-pin').textContent=S.prof.ph?'A PIN is set':'No PIN set';$('st-pb').textContent=S.prof.ph?'Change or remove PIN':'Set PIN';$('st-lm').value=String(S.set.lockMin===undefined?10:S.set.lockMin);$('st-sig').innerHTML='<div><span>Signature</span><span>'+esc(hubSigLine())+'</span></div>'}
+PAGES.set.render=renderSet;
+$('st-pb').onclick=async()=>{const p=prompt(S.prof.ph?'Enter a new 4 digit PIN, or leave empty to remove the PIN:':'Enter a 4 digit PIN:');if(p===null)return;if(p===''){delete S.prof.ph;sv();renderSet();toast('PIN removed');return}if(!/^\d{4}$/.test(p)){toast('PIN must be 4 digits');return}S.prof.ph=await hashPin(p);sv();renderSet();toast('PIN saved')};
+$('st-lm').onchange=e=>{S.set.lockMin=+e.target.value;sv()};
+$('st-lock').onclick=()=>hubLock();
+$('st-out').onclick=()=>{gated=true;showRegister()};
+
+/* hooks */
+const _sn=window.schedNow;
+window.hubFilterL=L=>L.filter(r=>window.hubAllow(r));
+/* ---------- boot ---------- */
+setTimeout(()=>{try{renderHub();hubTodayCard()}catch(e){console.error(e)}},50);
+const _ra=window.renderAll;window.renderAll=function(){_ra.apply(this,arguments);try{hubTodayCard();if($('s-more').classList.contains('on'))renderHub()}catch(e){}};
 })();
 
 </script>
