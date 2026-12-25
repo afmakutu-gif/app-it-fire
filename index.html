@@ -1101,10 +1101,10 @@ function viewSim(b){
  const rd=()=>({h:+$v('sm-h'),tmax:+$v('sm-tmax'),rh:+$v('sm-rh'),w:+$v('sm-w'),wd:$v('sm-wd'),rcf:+$v('sm-rcf')});
  /* ---------- geometry and drawing ---------- */
  const TW=9,TH=4.5;let HZ=6,OX=180,OY=70;
- const rotXY=(x,y)=>VR===0?[x,y]:VR===1?[NN-1-y,x]:VR===2?[NN-1-x,NN-1-y]:[y,NN-1-x];
+ let VA=0;const rotXY=(x,y)=>{const c=(NN-1)/2,dx=x-c,dy=y-c,co=Math.cos(VA),si=Math.sin(VA);return[c+dx*co-dy*si,c+dx*si+dy*co]};
  const P3=(x,y,h)=>{const r=rotXY(x,y);return[OX+(r[0]-r[1])*TW/2,OY+(r[0]+r[1])*TH/2-h*HZ]};
  const ORD={};
- const ordFor=()=>{if(!ORD[VR]){const a=[...Array(NN*NN).keys()];const k=i=>{const r=rotXY(i%NN,(i/NN)|0);return[r[0]+r[1],r[0]]};a.sort((p,q)=>{const A=k(p),B=k(q);return A[0]-B[0]||A[1]-B[1]});ORD[VR]=a}return ORD[VR]};
+ let ORDK=null,ORDV=null;const ordFor=()=>{const k=Math.round(VA*180/Math.PI);if(ORDK!==k||!ORDV){const key=new Float32Array(NN*NN);for(let i=0;i<NN*NN;i++){const r=rotXY(i%NN,(i/NN)|0);key[i]=r[0]+r[1]+r[0]*1e-4}ORDV=[...Array(NN*NN).keys()].sort((p,q)=>key[p]-key[q]);ORDK=k}return ORDV};
  const rgb=(a,f)=>'rgb('+Math.round(clamp(a[0]*f,0,255))+','+Math.round(clamp(a[1]*f,0,255))+','+Math.round(clamp(a[2]*f,0,255))+')';
  const COL={0:[112,138,70],1:[52,96,56],2:[124,121,114],3:[48,116,196],4:[120,110,100],5:[56,140,222],6:[158,160,76],7:[102,150,82]};
  function cond(){const m=P.h*60+SIM.d.tick*DT,h=m/60%24,f=h>=6&&h<=22?Math.sin(Math.PI*(h-6)/16):0,rhMax=Math.min(95,P.rh+45);return{m,h,f,T:P.tmax-12+12*f+(SIM.d.tAdj||0),RH:clamp(rhMax-(rhMax-P.rh)*f+(SIM.d.rhAdj||0),6,98),W:P.w*(.35+.65*f)*(SIM.d.wmCur||1),wd:SIM.d.wdCur||P.wd}}
@@ -1118,17 +1118,24 @@ function viewSim(b){
   HZ=Math.min(6,62/Math.max(W.hmax,1));OY=14+W.hmax*HZ;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0f0d0a';cx.fillRect(0,0,cv.width,cv.height);VK=Math.min(cv.width/360,cv.height/270)*ZM;VTX=(cv.width-360*VK)/2+PX*(cv.width/Math.max(1,cv.clientWidth||cv.width));VTY=(cv.height-270*VK)/2+PY*(cv.height/Math.max(1,cv.clientHeight||cv.height));cx.setTransform(VK,0,0,VK,VTX,VTY);
   const A=analyse(),ord=ordFor(),burning=[];
   const poly=(pts,fill)=>{cx.beginPath();cx.moveTo(pts[0],pts[1]);for(let k=2;k<pts.length;k+=2)cx.lineTo(pts[k],pts[k+1]);cx.closePath();cx.fillStyle=fill;cx.fill()};
+  const qd=(pts,fill)=>{cx.beginPath();cx.moveTo(pts[0],pts[1]);for(let k=2;k<pts.length;k+=2)cx.lineTo(pts[k],pts[k+1]);cx.closePath();cx.fillStyle=fill;cx.fill();cx.strokeStyle=fill;cx.lineWidth=.7;cx.lineJoin='round';cx.stroke()};
+  const EC=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];
   for(let n=0;n<ord.length;n++){const i=ord[n],x=i%NN,y=(i/NN)|0,h=E[i],t=L[i],st=g[i],pp=P3(x,y,h),sx=pp[0],sy=pp[1],v=((x*7+y*13)%5-2)*.025;
-   let base=COL[t];if(t===6&&x%2)base=[172,150,70];let f=.78+.3*(h/Math.max(W.hmax,1))+v;if(t===0&&h>.62*W.hmax){base=[132,118,98];}
+   let base=COL[t];if(t===6&&x%2)base=[172,150,70];
+   const hl=E[y*NN+Math.max(0,x-1)],hr=E[y*NN+Math.min(NN-1,x+1)],hu=E[Math.max(0,y-1)*NN+x],hd=E[Math.min(NN-1,y+1)*NN+x],sl=clamp(((hl-hr)+(hu-hd))*.07,-.14,.14);
+   let f=.78+.3*(h/Math.max(W.hmax,1))+v+sl;if(t===0&&h>.62*W.hmax){base=[132,118,98];}
    let top;if(st===1){top='rgb('+(235+(Math.random()*20|0))+','+(90+(Math.random()*40|0))+',20)';burning.push(i)}else if(st===2)top='rgb(34,30,28)';else if(st===3)top='rgb(214,196,152)';else if(t===3){top=rgb(base,.95+.12*Math.sin((x+y+pulse)*.9))}else top=rgb(base,f);
-   const hp=h*HZ;if(hp>1.5&&t!==3){const sd=st===2?[34,30,28]:st===3?[214,196,152]:st===1?[200,70,15]:base;poly([sx-TW/2,sy,sx,sy+TH/2,sx,sy+TH/2+hp,sx-TW/2,sy+hp],rgb(sd,f*.62));poly([sx+TW/2,sy,sx,sy+TH/2,sx,sy+TH/2+hp,sx+TW/2,sy+hp],rgb(sd,f*.48))}
-   poly([sx,sy-TH/2,sx+TW/2,sy,sx,sy+TH/2,sx-TW/2,sy],top);
+   const hp=h*HZ,co=EC.map(c=>P3(x+c[0],y+c[1],h));
+   if(hp>1.5&&t!==3){const sd=st===2?[34,30,28]:st===3?[214,196,152]:st===1?[200,70,15]:base,ed=[];for(let k=0;k<4;k++){const a2=co[k],b2=co[(k+1)%4];ed.push([k,(a2[1]+b2[1])/2,(a2[0]+b2[0])/2])}ed.sort((p,q)=>q[1]-p[1]);
+    for(let m=0;m<2;m++){const k=ed[m][0],a2=co[k],b2=co[(k+1)%4];qd([a2[0],a2[1],b2[0],b2[1],b2[0],b2[1]+hp,a2[0],a2[1]+hp],rgb(sd,f*(ed[m][2]<sx?.62:.46)))}}
+   qd([co[0][0],co[0][1],co[1][0],co[1][1],co[2][0],co[2][1],co[3][0],co[3][1]],top);
    if(t===1&&st===0){const hh=CF[i]===3?11:8;poly([sx-2.5,sy-hh+1,sx-5.5,sy+1,sx+.5,sy+1],'#1f5a2b');poly([sx-2.5,sy-hh-2,sx-4.7,sy-hh+4,sx-.3,sy-hh+4],'#2f7a3c');poly([sx+2.5,sy-hh,sx-.5,sy+2,sx+5.5,sy+2],'#1c5026');poly([sx+2.5,sy-hh-3,sx+.4,sy-hh+3,sx+4.6,sy-hh+3],'#2f7a3c')}
    else if(t===1&&st===2){cx.fillStyle='#0b0908';cx.fillRect(sx-3,sy-4,1,5);cx.fillRect(sx+2,sy-3,1,4)}
    else if(t===4){const dead=st===2;cx.fillStyle=dead?'#2a2522':'#efe6d2';cx.fillRect(sx-3.5,sy-5,7,5);poly([sx-5,sy-5,sx,sy-10,sx+5,sy-5],dead?'#161210':'#c4553f')}
    else if(t===5){cx.beginPath();cx.arc(sx,sy,TW*.32,0,7);cx.strokeStyle='#cfe8ff';cx.lineWidth=1.2;cx.stroke()}}
   /* flames, markers and units */
   burning.forEach(i=>{const x=i%NN,y=(i/NN)|0,pp=P3(x,y,E[i]),sx=pp[0],sy=pp[1];if(CF[i]===4){const gg=cx.createRadialGradient(sx,sy-2,0,sx,sy-2,5);gg.addColorStop(0,'rgba(120,120,120,.55)');gg.addColorStop(1,'rgba(120,120,120,0)');cx.fillStyle=gg;cx.beginPath();cx.arc(sx,sy-2,5,0,7);cx.fill();return}
+   if(CF[i]!==4){const gl=cx.createRadialGradient(sx,sy-2,0,sx,sy-2,8);gl.addColorStop(0,'rgba(255,150,40,.32)');gl.addColorStop(1,'rgba(255,90,20,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(sx,sy-2,8,0,7);cx.fill()}
    const fh=CF[i]===4?2:3+Math.min(11,A.fl[i]*2.3),j=(Math.random()-.5)*1.6,fk=CF[i]===4;
    if(fk){cx.fillStyle='rgba(150,150,150,.5)';cx.beginPath();cx.arc(sx+j,sy-4,2.4,0,7);cx.fill()}else{poly([sx-2.8,sy,sx+j,sy-fh,sx+2.8,sy],'#ff7a1a');poly([sx-1.4,sy,sx+j*.5,sy-fh*.62,sx+1.4,sy],'#f2c14e')}});
   cx.font='bold 8px system-ui,sans-serif';cx.textAlign='center';
@@ -1365,7 +1372,7 @@ function viewSim(b){
  $('dp-go').onclick=deploy;
  $('sm-pre').onchange=()=>{const k=$('sm-pre').value;stopPlay();if(k==='custom'){cur='custom';$('sm-note').textContent='Your own settings. Restart keeps them.';return}loadScenario(k)};
  $('sm-undo').onclick=undo;$('sm-redo').onclick=redo;
- $('sm-rot').onclick=()=>{VR=(VR+1)%4;draw()};
+ $('sm-rot').onclick=()=>{VA=(Math.round(VA/(Math.PI/2))+1)*Math.PI/2;if(VA>=2*Math.PI-1e-6)VA-=2*Math.PI;draw()};
  $('sm-lock').onclick=()=>{locked=!locked;$('sm-lock').textContent=locked?'Map locked':'Map unlocked';$('simc').style.pointerEvents=locked?'none':'auto';$('sm-insp').textContent=locked?'The map is locked so your finger scrolls the page. Unlock it only to inspect a spot.':'Tap the map to read what is at a spot. Lock it again when done.'};
  $('simc').style.pointerEvents='none';
  $('simc').addEventListener('pointerdown',e=>{if(locked)return;const cvv=$('simc'),r=cvv.getBoundingClientRect(),px=((e.clientX-r.left)/r.width*cvv.width-VTX)/VK,py=((e.clientY-r.top)/r.height*cvv.height-VTY)/VK;let best=null,bd=1e9;SIM.W.E.forEach((h,i)=>{const pp=P3(i%NN,(i/NN)|0,h),dd=Math.hypot(pp[0]-px,pp[1]-py);if(dd<bd){bd=dd;best=i}});if(best===null||bd>9)return;const x=best%NN,y=(best/NN)|0,W=SIM.W,g=SIM.g[best];$('sm-insp').textContent='Cell '+x+','+y+' · '+LT[W.L[best]]+' · height '+(W.E[best]*10).toFixed(0)+' m above the low point · '+(SIM.CF[best]===255?'does not burn':FUELS[FKEYS[SIM.CF[best]]].n)+' · '+['not burnt','burning','burnt','control line'][g]+(SIM.wet[best]>0?' · wetted':'')});
@@ -1382,7 +1389,7 @@ function viewSim(b){
  if(simAnim)clearInterval(simAnim);simAnim=setInterval(()=>{if(!$('simc')){clearInterval(simAnim);simAnim=null;return}pulse+=1;if(SIM.d.units.length||GH||SIM.g.some(v=>v===1))draw()},260);
  /* ---------- full screen ---------- */
  const fsHead=()=>{const el=$('fs-clock');if(!el||!SIM)return;const A=analyse();el.textContent=hm(A.cn.m)+' · step '+SIM.d.tick+' · FDI '+A.fdi+' · '+SIM.d.units.filter(u=>u.state==='working').length+' working · '+SIM.d.units.filter(u=>u.state==='standby').length+' standby'};
- function sizeFS(){const cv=$('simc'),st=$('fs-stage');if(!cv||!st||!fsOpen)return;const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.max(200,Math.round(st.clientWidth*dpr));cv.height=Math.max(150,Math.round(st.clientHeight*dpr));draw()}
+ function sizeFS(){const cv=$('simc'),st=$('fs-stage');if(!cv||!st||!fsOpen)return;const dpr=Math.min(3,window.devicePixelRatio||1);cv.width=Math.max(200,Math.round(st.clientWidth*dpr));cv.height=Math.max(150,Math.round(st.clientHeight*dpr));draw()}
  function fsTabs(t){fsTab=t||fsTab;FSC.forEach(id=>{const e=$(id);if(e)e.style.display=fsOpen&&id!==fsTab?'none':''});document.querySelectorAll('.fs-tabs button').forEach(x=>x.classList.toggle('ghost',x.dataset.c!==fsTab))}
  function centreFire(){const cv=$('simc'),A=analyse();if(!A.cnt)return;if(ZM<2)ZM=2;const pp=P3(A.cx,A.cy,0),k=Math.min(cv.width/360,cv.height/270)*ZM,base=(cv.width-360*k)/2,basey=(cv.height-270*k)/2;PX=(cv.width/2-pp[0]*k-base)*(cv.clientWidth/cv.width);PY=(cv.height/2-pp[1]*k-basey)*(cv.clientHeight/cv.height);draw()}
  function enterFS(){if(fsOpen)return;fsOpen=true;const ov=document.createElement('div');ov.id='sm-fsw';ov.className='simfs';ov.innerHTML='<div class="fs-head"><b>Incident simulator</b><span id="fs-clock"></span><button class="ghost" id="fs-or">Rotate screen</button><button class="ghost" id="fs-x">Close</button></div><div class="fs-stage" id="fs-stage"><div class="fs-zoom"><button class="ghost" id="fz-in" aria-label="Zoom in">+</button><button class="ghost" id="fz-out" aria-label="Zoom out">−</button><button class="ghost" id="fz-fit" aria-label="Fit">Fit</button><button class="ghost" id="fz-fire" aria-label="Centre on fire">Fire</button></div></div><div class="fs-ctl" id="fs-ctl"></div><div class="fs-tabs"><button data-c="sm-uncard">Units</button><button data-c="sm-tbcard">Tactics</button><button data-c="sm-rdcard">Radio</button><button data-c="sm-cmdcard">Command</button><button data-c="sm-dpcard">Deploy</button><button data-c="sm-repcard">Report</button><button data-c="sm-lvcard">Conditions</button></div><div class="fs-panel" id="fs-panel"></div>';document.body.appendChild(ov);
@@ -1395,7 +1402,7 @@ function viewSim(b){
   $('fz-in').onclick=()=>{ZM=clamp(ZM*1.35,1,6);draw()};$('fz-out').onclick=()=>{ZM=clamp(ZM/1.35,1,6);if(ZM<=1.01){ZM=1;PX=0;PY=0}draw()};$('fz-fit').onclick=()=>{ZM=1;PX=0;PY=0;draw()};$('fz-fire').onclick=centreFire;
   fsTabs('sm-uncard');sizeFS();fsHead()}
  let gotFull=false;
- function exitFS(fromPop){if(!fsOpen)return;fsOpen=false;const ov=$('sm-fsw');FSM.reverse().forEach(z=>{if(z[1].parentNode)z[1].parentNode.insertBefore(z[0],z[1]);z[1].remove()});FSM=[];FSC.forEach(id=>{const e=$(id);if(e)e.style.display=''});if(ov)ov.remove();const cv=$('simc');if(cv){cv.width=360;cv.height=270}ZM=1;PX=0;PY=0;setLock(true);const b=$('sm-fs');if(b)b.textContent='Full screen';
+ function exitFS(fromPop){if(!fsOpen)return;fsOpen=false;const ov=$('sm-fsw');FSM.reverse().forEach(z=>{if(z[1].parentNode)z[1].parentNode.insertBefore(z[0],z[1]);z[1].remove()});FSM=[];FSC.forEach(id=>{const e=$(id);if(e)e.style.display=''});if(ov)ov.remove();const cv=$('simc');if(cv){cv.width=360;cv.height=270;setTimeout(sizePage,0)}ZM=1;PX=0;PY=0;setLock(true);const b=$('sm-fs');if(b)b.textContent='Full screen';
   try{if(document.fullscreenElement)document.exitFullscreen()}catch(_){}gotFull=false;try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}if(!fromPop){try{if(history.state&&history.state.fs)history.back()}catch(_){}}if(cv)draw()}
  $('sm-fs').onclick=()=>fsOpen?exitFS(false):enterFS();
  const onPop=()=>{if(!document.getElementById('simc')){window.removeEventListener('popstate',onPop);return}if(fsOpen)exitFS(true)};window.addEventListener('popstate',onPop);
@@ -1447,11 +1454,11 @@ function viewSim(b){
    inspect(i)}
   cvs.addEventListener('pointerdown',e=>{if(locked)return;try{cvs.setPointerCapture(e.pointerId)}catch(_){}PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!G)G={moved:0,multi:false,vr0:VR,k:0};
    if(PT.size===1){G.sx=e.clientX;G.sy=e.clientY;G.px=PX;G.py=PY}
-   else{const a=[...PT.values()],p=a[0],q=a[1];G.multi=true;G.d0=Math.hypot(p.x-q.x,p.y-q.y);G.a0=Math.atan2(q.y-p.y,q.x-p.x);G.z0=ZM;G.cx=(p.x+q.x)/2;G.cy=(p.y+q.y)/2;G.px=PX;G.py=PY;G.vr0=VR;G.k=0}
+   else{const a=[...PT.values()],p=a[0],q=a[1];G.multi=true;G.d0=Math.hypot(p.x-q.x,p.y-q.y);G.a0=Math.atan2(q.y-p.y,q.x-p.x);G.z0=ZM;G.cx=(p.x+q.x)/2;G.cy=(p.y+q.y)/2;G.px=PX;G.py=PY;G.va0=VA;G.alast=G.a0;G.acc=0}
    e.preventDefault()});
   cvs.addEventListener('pointermove',e=>{const p=PT.get(e.pointerId);if(!p||!G)return;p.x=e.clientX;p.y=e.clientY;
    if(PT.size>=2){const a=[...PT.values()],p1=a[0],q=a[1],d=Math.hypot(p1.x-q.x,p1.y-q.y),ang=Math.atan2(q.y-p1.y,q.x-p1.x),mx=(p1.x+q.x)/2,my=(p1.y+q.y)/2;
-    ZM=clamp(G.z0*d/Math.max(12,G.d0),.8,6);PX=G.px+(mx-G.cx);PY=G.py+(my-G.cy);let da=(ang-G.a0)*180/Math.PI;while(da>180)da-=360;while(da<-180)da+=360;const k=Math.round(da/90);if(k!==G.k){G.k=k;VR=(((G.vr0+k)%4)+4)%4}draw();return}
+    ZM=clamp(G.z0*d/Math.max(12,G.d0),.8,6);PX=G.px+(mx-G.cx);PY=G.py+(my-G.cy);let dd=ang-G.alast;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;G.acc+=dd;G.alast=ang;VA=G.va0+G.acc;draw();return}
    const dx=e.clientX-G.sx,dy=e.clientY-G.sy;G.moved=Math.max(G.moved,Math.hypot(dx,dy));if(G.moved>7){PX=G.px+dx;PY=G.py+dy;draw()}});
   const ptEnd=e=>{if(!PT.has(e.pointerId))return;const wasMulti=G&&G.multi,moved=G?G.moved:99;PT.delete(e.pointerId);
    if(PT.size===0){const tap=G&&!wasMulti&&moved<=7&&e.type==='pointerup';G=null;if(tap)mapTap(e)}
@@ -1463,8 +1470,8 @@ function viewSim(b){
   function armMap(){if(locked&&!fsOpen){autoUnl=true;setLock(false)}if(!fsOpen){try{cvs.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}}}
   function relock(){if(autoUnl&&!fsOpen){autoUnl=false;setLock(true)}}
   /* view buttons */
-  const zrow=document.createElement('div');zrow.className='row';zrow.id='sm-zrow';zrow.innerHTML='<button class="ghost" id="sm-zi">Zoom +</button><button class="ghost" id="sm-zo">Zoom \u2212</button><button class="ghost" id="sm-fit">Fit</button><button class="ghost" id="sm-fire">To the fire</button>';$('sm-undo').parentNode.after(zrow);
-  $('sm-zi').onclick=()=>{ZM=clamp(ZM*1.35,.8,6);draw()};$('sm-zo').onclick=()=>{ZM=clamp(ZM/1.35,.8,6);draw()};$('sm-fit').onclick=()=>{ZM=1;PX=0;PY=0;draw()};$('sm-fire').onclick=()=>centreFire();
+  const zrow=document.createElement('div');zrow.className='row';zrow.id='sm-zrow';zrow.innerHTML='<button class="ghost" id="sm-zi">Zoom +</button><button class="ghost" id="sm-zo">Zoom \u2212</button><button class="ghost" id="sm-fit">Fit</button><button class="ghost" id="sm-north">North up</button><button class="ghost" id="sm-fire">To the fire</button>';$('sm-undo').parentNode.after(zrow);
+  $('sm-zi').onclick=()=>{ZM=clamp(ZM*1.35,.8,6);draw()};$('sm-zo').onclick=()=>{ZM=clamp(ZM/1.35,.8,6);draw()};$('sm-fit').onclick=()=>{ZM=1;PX=0;PY=0;draw()};$('sm-fire').onclick=()=>centreFire();$('sm-north').onclick=()=>{VA=0;draw()};
   /* ---------- map action bar: resource tray, placement, selected unit ---------- */
   const bar=document.createElement('div');bar.id='sm-bar';bar.className='simbar';document.querySelector('.simwrap').after(bar);
   function pickType(k){if(SIM.d.ended){toast('The incident has ended');return}if(avail(k)<1){toast('None left');return}const o=[...$('dp-type').options].find(x=>x.value===k);if(!o){toast('None left');return}$('dp-type').value=k;crewOpts('');qtyOpts();$('dp-qty').value='1';PLC={t:k};MAN=null;MOVE=null;SELU=null;armMap();prevPanel();tacticsPanel(true);barPanel()}
@@ -1552,7 +1559,9 @@ function viewSim(b){
   $('sm-fleet').addEventListener('click',e=>{const b2=e.target.closest('[data-pk]');if(b2)pickType(b2.dataset.pk)});
   $('dp-pl').onclick=()=>pickType($v('dp-type'));
   ldrFill();
- $('sm-pre').value='grass';loadScenario('grass');
+ function sizePage(){const cv=$('simc');if(!cv||fsOpen)return;const w=cv.clientWidth||302,dpr=Math.min(3,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(w*270/360*dpr);draw()}
+ window.addEventListener('resize',()=>{if(!fsOpen&&$('simc'))sizePage()});
+ $('sm-pre').value='grass';loadScenario('grass');sizePage();
 
  /* safety zone */
  const z=document.createElement('div');z.className='card';z.innerHTML=`<h2>Safety zone simulator</h2><label for="sz-h">Maximum flame height <span id="sz-hv">6</span> m</label><input id="sz-h" type="range" min="1" max="20" value="6"><label class="inl" style="font-size:14px;color:var(--tx)"><input type="checkbox" id="sz-w"> Strong wind or steep slope (add distance)</label><div class="ill" id="sz-i"></div><div class="res" id="sz-r"></div>`;b.append(z);
