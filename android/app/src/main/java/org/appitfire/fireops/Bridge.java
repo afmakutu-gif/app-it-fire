@@ -98,6 +98,30 @@ public class Bridge {
     }
 
     @JavascriptInterface
+    public void shareFile(String b64, String name, String mime, String caption) {
+        try {
+            java.io.File dir = new java.io.File(a.getCacheDir(), "shared");
+            dir.mkdirs();
+            String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+            java.io.File f = new java.io.File(dir, safe);
+            byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(bytes); }
+            final Uri u = androidx.core.content.FileProvider.getUriForFile(a, a.getPackageName() + ".files", f);
+            a.runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType(mime);
+                i.putExtra(Intent.EXTRA_STREAM, u);
+                if (caption != null && caption.length() > 0) i.putExtra(Intent.EXTRA_TEXT, caption);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                a.startActivity(Intent.createChooser(i, "Share APP IT FIRE"));
+            });
+        } catch (Exception ignored) {}
+    }
+
+    @JavascriptInterface
+    public void shareImage(String b64, String name, String caption) { shareFile(b64, name, "image/png", caption); }
+
+    @JavascriptInterface
     public void checkUpdate() { Updater.check(a, true); }
 
     @JavascriptInterface
