@@ -121,6 +121,10 @@ public class Bridge {
     @JavascriptInterface
     public void shareImage(String b64, String name, String caption) { shareFile(b64, name, "image/png", caption); }
 
+    /** Tells the web app that this shell can open a file picker. */
+    @JavascriptInterface
+    public boolean canPickFiles() { return true; }
+
     @JavascriptInterface
     public void checkUpdate() { Updater.check(a, true); }
 

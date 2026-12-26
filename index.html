@@ -342,7 +342,7 @@ input[type=range]{padding:0}.inl{display:flex;align-items:center;gap:8px;margin:
     <div class="row"><button id="d-save">Save fire</button></div>
     <p class="note">Extraction is rule-based and can miss things. Check every field against the original message.</p>
   </div>
-  <div class="card" id="wi-card" hidden><h2>Group messages (<span id="wi-n">0</span>)</h2><p class="note" style="margin:0 0 6px">Read from the WhatsApp groups you chose in More. Nothing is sent back to the group.</p><div id="wi-list"></div><div class="row"><button class="ghost" id="wi-clear">Dismiss all</button></div></div>
+  <div class="card" id="wi-card" hidden><h2>Group messages (<span id="wi-n">0</span>)</h2><p class="note" style="margin:0 0 6px">Read from the WhatsApp groups you chose in More. Reply from WhatsApp chat.</p><div id="wi-list"></div><div class="row"><button class="ghost" id="wi-clear">Dismiss all</button></div></div>
   <div id="wa-multi"></div>
   <div class="card"><h2>Fires register (<span id="inc-n">0</span>)</h2><div class="row" style="margin:0 0 8px"><button class="ghost" id="fire-new">New fire manually</button></div><p class="note" style="margin:0 0 4px">Each open fire keeps being checked at its monitoring interval until you close it.</p><div id="inc-list"></div></div>
 </section>
@@ -1715,7 +1715,7 @@ function renderShare(){const r=$('sh-rows');if(!r)return;r.innerHTML=row('Web ap
 const shareText=()=>'APP IT FIRE, forestry fire operations.\nWeb app (works offline once opened): '+PAGES_URL+'\nAndroid app (updates itself): '+REL_URL;
 $('sh-wa').onclick=()=>{if(window.AIF)aif('share',appSig(shareText()));else window.open('https://wa.me/?text='+encodeURIComponent(appSig(shareText())),'_blank')};
 $('sh-copy').onclick=()=>copy(shareText());
-window.aifRefresh=()=>{try{renderInbox();renderNative();renderAll()}catch(e){}};
+window.aifRefresh=()=>{try{renderInbox();renderNative();renderAll();if(window.chatReader)chatReader()}catch(e){}};
 let schT=null;window.schedSoon=()=>{clearTimeout(schT);schT=setTimeout(schedNow,2000)};
 function schedNow(){if(!window.AIF)return;const now=Date.now(),L=[];
  (S.fires||[]).filter(x=>x.status!=='Closed').forEach(x=>{let nx=fireNext(x);if(nx<now+60000)nx=now+30*60000;if(nx-now<48*3600e3)L.push({id:'fire'+Math.floor(x.created||0),at:nx,t:'Fire check due',x:(x.loc||'Fire')+(x.comp?' comp '+x.comp:'')+' ('+x.status+')'})});
@@ -2456,7 +2456,7 @@ const DB=new Promise((res,rej)=>{try{const r=indexedDB.open('aif-files',1);r.onu
 const tx=(m,fn)=>DB.then(db=>new Promise((res,rej)=>{const t=db.transaction('f',m),s=t.objectStore('f'),q=fn(s);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
 window.hubFiles={put:async(blob)=>{const id='f'+hubUid()+Date.now().toString(36);await tx('readwrite',s=>s.put(blob,id));return id},get:id=>tx('readonly',s=>s.get(id)),del:id=>tx('readwrite',s=>s.delete(id)),
  open:async(id,name)=>{const b=await hubFiles.get(id);if(!b){toast('File not found');return}const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.target='_blank';a.download=name||'file';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
-window.hubPickFile=(accept,cb)=>{const i=document.createElement('input');i.type='file';i.accept=accept||'*/*';i.onchange=()=>{if(i.files[0])cb(i.files[0])};i.click()};
+window.hubPickFile=(accept,cb)=>{if(window.AIF&&!AIF.canPickFiles){toast('Update the Android app first: More, WhatsApp and Android, Check for app update');return}const i=document.createElement('input');i.type='file';i.accept=accept||'*/*';i.onchange=()=>{if(i.files[0])cb(i.files[0])};i.click()};
 window.hubShrink=(file,max,q)=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',q||.8)};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)});
 
 /* ---------- fire protection programme ---------- */
@@ -2684,6 +2684,102 @@ renderPx();
 const _go=window.go;window.go=function(n){_go(n);if(n==='ops')renderPx()};
 })();
 
+</script>
+<script>
+/* ===== Hub 6: WhatsApp chat (sends through WhatsApp, reads the ticked groups on Android) ===== */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),esc=hubEsc,lk=hubLk;
+const pad=n=>String(n).padStart(2,'0'),hh=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
+S.chat=S.chat||{};const C=S.chat;C.msgs=C.msgs||[];C.to=C.to||[];C.read=C.read||0;let cur=C.cur||'',shown=60;
+const sv=()=>save(),open=()=>$('s-chat').classList.contains('on');
+const openUrl=u=>{if(window.AIF){try{AIF.openUrl(u);return}catch(e){}}window.open(u,'_blank')};
+const native=f=>{try{return JSON.parse(AIF[f]())||[]}catch(e){return[]}};
+const watched=()=>window.AIF?native('groups').filter(g=>g.watched).map(g=>g.name):[];
+const names=()=>[...new Set(watched().concat(C.to.map(t=>t.n),C.msgs.filter(m=>m.in).map(m=>m.g)))];
+const st=document.createElement('style');st.textContent=`
+.ct-th{margin-top:10px;display:flex;flex-direction:column;gap:7px;max-height:46vh;overflow-y:auto;padding:4px 2px;overscroll-behavior:contain}
+.ct-b{max-width:86%;border:1px solid var(--line);border-radius:14px;padding:8px 11px;background:#17120d;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14.5px}
+.ct-b.me{align-self:flex-end;background:#3a2210;border-color:#7a4317}.ct-b small{display:block;color:var(--mu);font-size:11.5px;white-space:normal}
+.ct-b .ct-a{display:flex;gap:14px;margin-top:4px}.ct-a button{background:none;border:0;color:var(--ac);padding:6px 0;min-height:32px;font-size:12.5px;font-weight:600;width:auto;flex:none}
+.ct-d{align-self:center;font-size:11.5px;color:var(--mu)}
+.ct-q{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:4px 0 8px}.ct-q button{background:#17120d;border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:8px 4px;min-height:54px;font-size:12.5px;font-weight:600;line-height:1.25}
+.ct-q button span{display:block;font-size:19px}`;document.head.appendChild(st);
+const b=hubPage('chat','WhatsApp chat','Write or tap a message here and send it through WhatsApp.');
+b.innerHTML=`<div class="card"><label for="ct-to" style="margin-top:0">Group or person</label><select id="ct-to"></select><div class="ct-th" id="ct-th" aria-live="polite"></div></div>
+<div class="card"><h2>New message</h2><div class="ct-q" id="ct-q"></div><textarea id="ct-t" aria-label="Message" placeholder="Type a message" style="min-height:90px"></textarea>
+<div class="row"><button class="ghost" id="ct-gps">📍 Location</button><button class="ghost" id="ct-fdi">🌡️ FDI</button><button class="ghost" id="ct-pic">📷 Photo</button></div>
+<div class="row"><button id="ct-go" style="flex:1">Send on WhatsApp</button><button class="ghost" id="ct-x">Clear</button></div><p class="note" id="ct-how"></p></div>
+<div class="card"><h2>Read from WhatsApp</h2><div id="ct-rd"></div><details><summary>Load older messages</summary><div><p class="note" style="margin:0 0 6px">In WhatsApp open the group, tap the three dots, More, Export chat, Without media. Save the file, then choose it here. Or paste the messages.</p><label for="ct-ig">Group name</label><input id="ct-ig" placeholder="Taken from the file name if left empty"><textarea id="ct-ip" aria-label="Paste WhatsApp messages" placeholder="Or paste exported messages here" style="min-height:70px"></textarea><div class="row"><button id="ct-if">Choose chat file</button><button class="ghost" id="ct-il">Load pasted text</button></div></div></details></div>
+<div class="card"><details><summary>Groups and people</summary><div><label for="ct-n">Name</label><input id="ct-n" placeholder="e.g. Graskop fire group"><label for="ct-l">Phone number or group invite link (optional)</label><input id="ct-l" placeholder="082 123 4567 or https://chat.whatsapp.com/..."><div class="row"><button id="ct-add">Add</button></div><div id="ct-list"></div></div></details>
+<div class="row"><button class="ghost" id="ct-cp">Copy chat</button><button class="ghost" id="ct-dl">Download chat</button><button class="ghost" id="ct-clr">Clear history</button></div></div>`;
+const Q=[['🔥','Report fire','🔥 FIRE REPORT\nLocation: \nCompartment: \nSize: \nDirection of spread: \nAssistance needed: '],['🚒','On our way','🚒 We are on our way.\nExpected arrival: '],['📍','Arrived','📍 We have arrived at the fire.'],['💧','Need water','💧 WATER NEEDED at our position.'],['🆘','Need backup','🆘 BACKUP NEEDED.\nWhat we need: '],['👷','All safe','👷 All crew accounted for and safe.\nCrew count: '],['🟠','Contained','🟠 Fire is CONTAINED.'],['🧯','Mop-up','🧯 Mop-up in progress.'],['✅','Fire out','✅ Fire is OUT. Area checked.']];
+Q.forEach(q=>{const x=document.createElement('button');x.innerHTML='<span>'+q[0]+'</span>'+q[1];x.onclick=()=>{const t=$('ct-t');add(q[2]);const p=t.value.indexOf(': \n',Math.max(0,t.value.lastIndexOf(q[2])));if(/: (\n|$)/.test(q[2])){t.focus();const i=p>=0?p+2:t.value.length;t.setSelectionRange(i,i)}};$('ct-q').appendChild(x)});
+function add(s){const t=$('ct-t');t.value=(t.value.trim()?t.value.replace(/\s+$/,'')+'\n':'')+s;C.draft=t.value;sv()}
+$('ct-t').value=C.draft||'';$('ct-t').oninput=e=>{C.draft=e.target.value;sv()};
+const target=()=>C.to.find(t=>t.n===cur);
+const phone=l=>{let d=String(l||'').replace(/[^\d+]/g,'');if(/^0\d{9}$/.test(d))d='27'+d.slice(1);d=d.replace(/^\+|^00/,'');return /^\d{9,15}$/.test(d)?d:''};
+const invite=l=>/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]+/.test(String(l||'').trim())?String(l).trim():'';
+function log(t,x){C.msgs.push(Object.assign({id:'s'+Date.now()+Math.random().toString(36).slice(2,6),g:cur||'',t,ts:Date.now()},x||{}));trim()}
+function trim(){C.msgs.sort((a,b)=>a.ts-b.ts);if(C.msgs.length>1500)C.msgs=C.msgs.slice(-1500)}
+function send(t){t=appSig(t);const g=target(),ph=g&&phone(g.l),iv=g&&invite(g.l);
+ if(iv){try{navigator.clipboard.writeText(t).then(()=>{toast('Copied. Paste it in the group');openUrl(iv)},()=>openUrl('https://wa.me/?text='+encodeURIComponent(t)));return}catch(e){}}
+ openUrl('https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(t))}
+$('ct-go').onclick=()=>{const t=$('ct-t').value.trim();if(!t){toast('Type a message first');return}send(t);log(t);$('ct-t').value='';C.draft='';sv();paint(true)};
+$('ct-x').onclick=()=>{$('ct-t').value='';C.draft='';sv()};
+$('ct-gps').onclick=()=>{if(!navigator.geolocation){toast('Position not available');return}toast('Getting your position');navigator.geolocation.getCurrentPosition(p=>{const a=p.coords.latitude.toFixed(5)+','+p.coords.longitude.toFixed(5);add('📍 '+a.replace(',',', ')+' (within '+Math.round(p.coords.accuracy)+' m)\nhttps://maps.google.com/?q='+a)},()=>toast('Could not get your position'),{enableHighAccuracy:true,timeout:15000})};
+$('ct-fdi').onclick=()=>{const c=curFdi();if(!c){toast('No FDI yet. Tap Get weather on Today first');return}add('🌡️ FDI today: '+Math.round(c.v)+' '+band(c.v)[0]+(c.src==='official'?' (official)':c.src==='manual'?' (entered)':' (calculated)'))};
+$('ct-pic').onclick=()=>hubPickFile('image/*',async f=>{try{const im=new Image();im.src=URL.createObjectURL(await hubShrink(f,1280,.85));await im.decode();const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);const t=$('ct-t').value.trim();hubShareImage(cv,'APP-IT-FIRE-photo-'+lk(),t);log('📷 Photo'+(t?'\n'+t:''));$('ct-t').value='';C.draft='';sv();paint(true)}catch(e){toast('Could not load that picture')}});
+$('ct-add').onclick=()=>{const n=$('ct-n').value.trim(),l=$('ct-l').value.trim();if(!n){toast('Enter a name');return}if(l&&!phone(l)&&!invite(l)){toast('That is not a phone number or a group invite link');return}const o=C.to.find(t=>t.n===n);if(o)o.l=l;else C.to.push({n,l});cur=C.cur=n;$('ct-n').value='';$('ct-l').value='';sv();paint(true);toast('Saved')};
+const mine=()=>C.msgs.filter(m=>!cur||m.g===cur);
+const text=()=>'💬 WHATSAPP CHAT LOG · '+(cur||'All groups')+'\n'+mine().map(m=>lk(new Date(m.ts))+' '+hh(m.ts)+' '+(m.in?(m.s||'Unknown')+(cur?'':' ('+m.g+')'):'Me'+(cur||!m.g?'':' (to '+m.g+')'))+': '+m.t).join('\n');
+$('ct-cp').onclick=()=>copy(text());$('ct-dl').onclick=()=>hubDownload('APP-IT-FIRE-chat-'+lk()+'.txt',text());
+$('ct-clr').onclick=()=>{if(!confirm('Clear '+(cur?'the history for '+cur:'all chat history')+' in this app? WhatsApp itself is not changed.'))return;const keep=cur?C.msgs.filter(m=>m.g!==cur):[];C.cut=Date.now();C.msgs=keep;sv();paint()};
+$('ct-to').onchange=e=>{cur=C.cur=e.target.value;shown=60;sv();paint(true)};
+/* copy new group messages into the chat, so they stay after they are dismissed on the Fires tab */
+function pull(){if(!window.AIF)return;const have=new Set(C.msgs.map(m=>m.id)),gone=new Set(C.gone||[]);let n=0;native('inbox').forEach(m=>{if(have.has(m.id)||gone.has(m.id)||m.ts<=(C.cut||0))return;C.msgs.push({id:m.id,g:m.group,s:m.sender,t:m.text,ts:m.ts,in:1,un:1});n++});if(n){trim();sv()}return n}
+/* status, permission and group ticks for live reading */
+function reader(){const r=$('ct-rd');if(!r)return;r.innerHTML='';const P=(h,c)=>{const d=document.createElement('div');d.className=c||'note';d.innerHTML=h;r.appendChild(d);return d},B=(t,f)=>{const d=document.createElement('div');d.className='row';const x=document.createElement('button');x.textContent=t;x.onclick=f;d.appendChild(x);r.appendChild(d)};
+ if(!window.AIF){P('New messages are read live only in the Android app. Here you can load an exported chat below.');B('Get the Android app',()=>go('wa'));return}
+ let I={};try{I=JSON.parse(AIF.info())||{}}catch(e){}
+ if(!I.listener){P('The app may not read WhatsApp notifications yet. Allow it, then come back here.','late2');B('Allow reading',()=>{try{AIF.openListenerSettings()}catch(e){}});return}
+ const G=native('groups'),n=G.filter(g=>g.watched).length;P(n?'\u2705 Reading '+n+' group'+(n>1?'s':'')+'. New messages appear above.':G.length?'Tick the groups to read. Other chats are ignored.':'Reading is allowed. A group shows here after its next message arrives.',n?'ok2':'note');
+ G.forEach(g=>{const l=document.createElement('label');l.className='inl';l.style.cssText='font-size:15px;color:var(--tx);min-height:40px';const c=document.createElement('input');c.type='checkbox';c.checked=!!g.watched;c.onchange=()=>{const now=native('groups').filter(z=>z.watched&&z.name!==g.name).map(z=>z.name);if(c.checked)now.push(g.name);try{AIF.setWatched(JSON.stringify(now))}catch(e){}paint()};l.append(c,document.createTextNode(' '+g.name));r.appendChild(l)})}
+/* exported chat: Android "2026/12/26, 08:15 - Name: text" and iPhone "[2026/12/26, 08:15:33] Name: text" */
+function parseChat(txt){const re=/^\[?(\d{1,4})[\/.-](\d{1,2})[\/.-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*([ap])?\.?\s*(?:m\.?)?\]?\s*(?:-\s*)?(.*)$/i,rows=[];
+ String(txt).replace(/[\u200e\u200f\ufeff]/g,'').replace(/[\u202f\u00a0]/g,' ').split(/\r?\n/).forEach(l=>{const m=l.match(re);if(m)rows.push({d:m.slice(1,8),r:m[8]});else if(rows.length)rows[rows.length-1].r+='\n'+l});
+ const usa=rows.some(x=>x.d[0].length<4&&+x.d[1]>12);
+ return rows.map(x=>{const q=x.r.match(/^([^:\n]{1,60}): ([\s\S]*)$/);if(!q)return null;let[a,b2,c2,h,mi,se,ap]=x.d,y,mo,d;if(a.length===4){y=+a;mo=+b2;d=+c2}else{y=+c2;if(y<100)y+=2000;if(usa){mo=+a;d=+b2}else{d=+a;mo=+b2}}h=+h;if(ap){ap=ap.toLowerCase();if(ap==='p'&&h<12)h+=12;if(ap==='a'&&h===12)h=0}
+  const ts=new Date(y,mo-1,d,h,+mi,+(se||0)).getTime(),t=q[2].trim().replace(/^<Media omitted>$/i,'\u{1F4F7} Photo or file (not included)');return mo>=1&&mo<=12&&d>=1&&d<=31&&t&&!isNaN(ts)?{s:q[1].trim(),t,ts}:null}).filter(Boolean)}
+function load(txt,g){const R=parseChat(txt);if(!R.length){toast('No WhatsApp messages found in that text');return}g=(g||cur||'Imported chat').trim();
+ const min=t=>Math.floor(t/6e4),norm=t=>t.replace(/\s+/g,' ').trim(),have=new Set();C.msgs.filter(m=>m.g===g&&m.in).forEach(m=>{const k=norm(m.t);[-1,0,1].forEach(o=>have.add(k+'|'+(min(m.ts)+o)))});
+ const me=(S.prof.name||'').toLowerCase();let n=0;const add2=[];R.slice(-1000).forEach((m,i)=>{if(have.has(norm(m.t)+'|'+min(m.ts)))return;add2.push(Object.assign({id:'x'+m.ts+'-'+i,g,s:m.s,t:m.t,ts:m.ts,im:1},me&&m.s.toLowerCase()===me?{}:{in:1}));n++});
+ C.msgs=C.msgs.concat(add2);trim();if(!C.to.some(t=>t.n===g)&&!watched().includes(g))C.to.push({n:g,l:''});cur=C.cur=g;shown=60;sv();paint(true);toast(n?n+' messages loaded'+(R.length>1000?' (the latest 1000 checked)':''):'Those messages are already here')}
+$('ct-if').onclick=()=>hubPickFile('.txt,text/plain',f=>{if(/\.zip$/i.test(f.name)){toast('That is a zip. Open it and choose the .txt file inside');return}const rd=new FileReader();rd.onload=()=>{const q=f.name.replace(/\.txt$/i,'').match(/WhatsApp Chat (?:with|-) (.+)$/i);load(rd.result,$('ct-ig').value.trim()||(q?q[1]:''));$('ct-ig').value=''};rd.onerror=()=>toast('Could not read that file');rd.readAsText(f)});
+$('ct-il').onclick=()=>{load($('ct-ip').value,$('ct-ig').value.trim());$('ct-ip').value=''};
+function badge(){const n=C.msgs.filter(m=>m.un).length;if(window.hubBadge)hubBadge.chat=n;const q=$('ct-open');if(q)q.textContent='💬 Open WhatsApp chat'+(n?' ('+n+' new)':'')}
+function paint(end){const N=names();if(cur&&!N.includes(cur))N.push(cur);
+ $('ct-to').innerHTML='<option value="">All, choose in WhatsApp</option>'+N.map(n=>'<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join('');
+ reader();
+ const g=target();$('ct-how').textContent=(g&&phone(g.l)?'Opens '+cur+' in WhatsApp with the message ready.':g&&invite(g.l)?'Copies the message and opens the group. Paste it there.':'Opens WhatsApp with the message ready. Pick '+(cur||'the group')+' there.')+' You press send in WhatsApp.';
+ const th=$('ct-th'),L=mine(),top=th.scrollTop;th.innerHTML='';if(L.length>shown){const x=document.createElement('button');x.className='ghost';x.textContent='Show older';x.onclick=()=>{shown+=100;paint()};th.appendChild(x)}
+ if(!L.length)th.innerHTML='<p class="note" style="margin:8px 0">No messages yet.</p>';let day='';
+ L.slice(-shown).forEach(m=>{const d=lk(new Date(m.ts));if(d!==day){day=d;const s=document.createElement('div');s.className='ct-d';s.textContent=d===lk()?'Today':d;th.appendChild(s)}
+  const e=document.createElement('div');e.className='ct-b'+(m.in?'':' me');const h=document.createElement('small');h.textContent=(m.in?(m.s||'Unknown'):'Me')+(cur||!m.g?'':' · '+m.g)+' · '+hh(m.ts)+(m.in||m.im?'':' · opened in WhatsApp');const p=document.createElement('div');p.textContent=m.t;const a=document.createElement('div');a.className='ct-a';
+  const act=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=f;a.appendChild(x)};
+  if(m.in){act('Reply',()=>{cur=C.cur=m.g;add('Reply to '+(m.s||'message')+' ('+hh(m.ts)+'): "'+m.t.replace(/\s+/g,' ').slice(0,80)+(m.t.length>80?'…':'')+'"\n');paint();$('ct-t').focus()});if(/fire|smoke|burn|flame|brand|vuur|rook/i.test(m.t))act('Make fire record',()=>{go('reports');$('wa').value=m.t;$('wa-go').click()})}else act('Use again',()=>{add(m.t);$('ct-t').focus()});
+  act('Delete',()=>{C.msgs=C.msgs.filter(z=>z!==m);if(m.in)C.gone=(C.gone||[]).concat(m.id).slice(-250);sv();paint()});e.append(h,p,a);th.appendChild(e)});
+ th.scrollTop=end?th.scrollHeight:top;
+ $('ct-list').innerHTML='';C.to.forEach(t=>{const r=document.createElement('div');r.className='row';r.style.alignItems='center';const s=document.createElement('span');s.style.flex='1';s.textContent=t.n+(t.l?' · '+t.l:'');const x=document.createElement('button');x.className='ghost';x.textContent='Remove';x.onclick=()=>{C.to=C.to.filter(z=>z!==t);if(cur===t.n)cur=C.cur='';sv();paint()};r.append(s,x);$('ct-list').appendChild(r)});badge()}
+function seen(){let n=0;C.msgs.forEach(m=>{if(m.un&&(!cur||m.g===cur)){delete m.un;n++}});if(n)sv()}
+$('s-chat').querySelector('[data-go]').onclick=()=>go('more');
+hubTiles.splice(1,0,['chat','💬','WhatsApp chat','Send updates, read your groups']);
+const qk=document.createElement('div');qk.className='row';qk.innerHTML='<button id="ct-open" style="flex:1"></button>';const rs=$('s-reports');rs.insertBefore(qk,rs.firstChild);$('ct-open').onclick=()=>go('chat');
+const _g=window.go;window.go=function(n){if(n==='more'){pull();badge()}_g(n);if(n==='chat'){pull();seen();paint(true)}};
+const _r=window.renderInbox;window.renderInbox=function(){_r.apply(this,arguments);try{const n=pull();if(open()&&n&&!document.hidden){seen();paint(true)}else badge()}catch(e){console.error(e)}};
+window.chatReader=()=>{if(open())reader()};window.chatParse=parseChat;
+pull();paint(true);
+})();
 </script>
 </body>
 </html>

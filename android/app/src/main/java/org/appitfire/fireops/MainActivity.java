@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.webkit.GeolocationPermissions;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -18,6 +19,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 
 /** A thin shell around the web app. The web app lives on GitHub Pages and updates itself. */
 public class MainActivity extends Activity {
@@ -25,6 +27,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private GeolocationPermissions.Callback geoCb;
     private String geoOrigin;
+    private static final int PICK = 7;
+    private ValueCallback<Uri[]> fileCb;
 
     static void ping() {
         final MainActivity m = cur.get();
@@ -69,6 +73,27 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                ArrayList<String> types = new ArrayList<>();
+                if (p.getAcceptTypes() != null) for (String t : p.getAcceptTypes())
+                    if (t != null) for (String x : t.split(",")) if (x.trim().contains("/")) types.add(x.trim());
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType(types.size() == 1 ? types.get(0) : "*/*");
+                if (types.size() > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Choose a file"), PICK);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
                 if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                     cb.invoke(origin, true, false);
@@ -82,6 +107,23 @@ public class MainActivity extends Activity {
 
         if (b != null) web.restoreState(b);
         else web.loadUrl(BuildConfig.START_URL);
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != PICK || fileCb == null) return;
+        Uri[] out = null;
+        if (result == RESULT_OK && data != null) {
+            if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                out = new Uri[data.getClipData().getItemCount()];
+                for (int k = 0; k < out.length; k++) out[k] = data.getClipData().getItemAt(k).getUri();
+            } else if (data.getData() != null) {
+                out = new Uri[]{data.getData()};
+            }
+        }
+        fileCb.onReceiveValue(out);
+        fileCb = null;
     }
 
     @Override
