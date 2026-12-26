@@ -1133,7 +1133,13 @@ function viewSim(b){
    const e={k:i*4+d,i,c,u,a:[x+a[2]-.5,y+a[3]-.5],b:[x+a[4]-.5,y+a[5]-.5]};es.push(e);const s=e.a.join();(at[s]=at[s]||[]).push(e)})}
   es.forEach(e=>{if(e.p1)return;let c=e;for(let n=0;n<es.length+1;n++){const o=(at[c.b.join()]||[]).filter(z=>!z.p1);if(!o.length)break;const nx=o.find(z=>z.i===c.i)||o[0];nx.p1=c;c.n1=nx;c=nx;if(c===e)break}});
   const mid=e=>[(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2],E=SIM.W.E;es.forEach(e=>{e.m=mid(e);e.h=E[e.i]});
-  es.forEach(e=>{const p=e.p1||e,n=e.n1||e;e.s=[(p.m[0]+e.m[0])/2,(p.m[1]+e.m[1])/2,(p.h+e.h)/2];e.f=[(n.m[0]+e.m[0])/2,(n.m[1]+e.m[1])/2,(n.h+e.h)/2]});es.forEach(e=>{delete e.p1;delete e.n1});return es}
+  /* the drawn ring stands clear of the flames: push each point outward along the averaged normal, then smooth it */
+  const P=e=>e.p1||e,Q=e=>e.n1||e,NV=[[0,-1],[1,0],[0,1],[-1,0]];
+  es.forEach(e=>{let nx=0,ny=0,p=e,n=e;[2,2,1.5,1].forEach((w,k)=>{[p,n].forEach(z=>{const v=NV[z.k%4];nx+=v[0]*w;ny+=v[1]*w});p=P(p);n=Q(n)});const f=1.7/13;const x=e.m[0]+nx*f,y=e.m[1]+ny*f;e.q=[x,y,E[clamp(Math.round(y),0,NN-1)*NN+clamp(Math.round(x),0,NN-1)]]});
+  for(let r=0;r<3;r++){const t=es.map(e=>[0,1,2].map(k=>(P(e).q[k]+2*e.q[k]+Q(e).q[k])/4));es.forEach((e,i)=>e.q=t[i])}
+  /* small fires and spot fires: a round ring from the centre, so smoothing cannot shrink it into the flames */
+  es.forEach(e=>{if(e.dn)return;const L=[e];e.dn=1;for(let z=Q(e);z!==e&&!z.dn;z=Q(z)){z.dn=1;L.push(z)}if(L.length>14)return;const gx=L.reduce((a,z)=>a+z.m[0],0)/L.length,gy=L.reduce((a,z)=>a+z.m[1],0)/L.length;L.forEach(z=>{const dx=z.m[0]-gx,dy=z.m[1]-gy,r=Math.hypot(dx,dy)||1,k=(r+1.15)/r;z.q=[gx+dx*k,gy+dy*k,z.q[2]]})});
+  es.forEach(e=>{e.s=[0,1,2].map(k=>(P(e).q[k]+e.q[k])/2);e.f=[0,1,2].map(k=>(Q(e).q[k]+e.q[k])/2)});es.forEach(e=>{delete e.p1;delete e.n1});return es}
  /* recount after every step: what was won, what was lost, and the order to animate it in */
  function vsSync(){const d=SIM.d,sg=d.tick+'|'+d.ext+'|'+d.built;if(VS.sim===SIM.g&&VS.sg===sg)return VS;const o=VS,fwd=o.d===SIM.W&&d.tick>o.tick,es=perim(),by={};let held=0,open=0;
   const ub=id=>by[id]=by[id]||{m:0,line:0,open:0,d:0};
@@ -1146,12 +1152,12 @@ function viewSim(b){
   VS={sim:SIM.g,sg,d:SIM.W,tick:d.tick,edges:es,by,lines,nl,gone,held:held*CSZ,open:open*CSZ,dH:fwd?held*CSZ-o.held:0,dO:fwd?open*CSZ-o.open:0,t0:performance.now()};return VS}
  const vsPct=(a,b)=>a+b>0?Math.round(100*a/(a+b)):0;
  const vsArr=v=>v>0?' \u25B2':v<0?' \u25BC':'';
- function drawPerim(cx){const v=vsSync(),fr=clamp((performance.now()-v.t0)/(simTimer?200:1300),0,1),path=(L,col,w,dash)=>{if(!L.length)return;cx.strokeStyle=col;cx.lineWidth=w;cx.setLineDash(dash||[]);cx.beginPath();L.forEach(e=>{const a=P3(e.s[0],e.s[1],e.s[2]),m=P3(e.m[0],e.m[1],e.h),b=P3(e.f[0],e.f[1],e.f[2]);cx.moveTo(a[0],a[1]);cx.quadraticCurveTo(m[0],m[1],b[0],b[1])});cx.stroke();cx.setLineDash([])};
+ function drawPerim(cx){const v=vsSync(),lz=Math.min(1,Math.pow(2/ZM,.8)),fr=clamp((performance.now()-v.t0)/(simTimer?200:1300),0,1),path=(L,col,w,dash)=>{if(!L.length)return;cx.strokeStyle=col;cx.lineWidth=w*lz;cx.setLineDash(dash||[]);cx.beginPath();L.forEach(e=>{const a=P3(e.s[0],e.s[1],e.s[2]),m=P3(e.q[0],e.q[1],e.q[2]),b=P3(e.f[0],e.f[1],e.f[2]);cx.moveTo(a[0],a[1]);cx.quadraticCurveTo(m[0],m[1],b[0],b[1])});cx.stroke();cx.setLineDash([])};
   cx.save();cx.lineCap='round';cx.lineJoin='round';const on=e=>e.c==='held'&&!(e.rv>fr),H=v.edges.filter(on),O=v.edges.filter(e=>e.c==='open'||e.c==='held'&&e.rv>fr),X=v.edges.filter(e=>e.c==='nat'),back=v.gone.filter(e=>e.rv>fr);
-  path(X,'rgba(225,215,195,.45)',1);path(O,'rgba(0,0,0,.55)',3.2);path(O,'#ff3b1f',1.7);
-  path(back,'#cfe8ff',2.2,[2,2]);path(H,'rgba(0,0,0,.6)',4.6);path(H,'#35e0ff',2.8);if(fr<1)path(H.filter(e=>e.rv),'#ffffff',1.4);
+  path(X,'rgba(225,215,195,.45)',.8);path(O,'rgba(0,0,0,.45)',2);path(O,'#ff3b1f',1.1);
+  path(back,'#cfe8ff',1.4,[2,2]);path(H,'rgba(0,0,0,.5)',2.8);path(H,'#35e0ff',1.7);if(fr<1)path(H.filter(e=>e.rv),'#ffffff',.9);
   Object.keys(v.lines).forEach(id=>{const u=SIM.d.units.find(z=>z.id===+id);if(!u)return;const pr=k=>(k%NN-u.x)*-u.dy+(((k/NN)|0)-u.y)*u.dx,L=v.lines[id].filter(k=>!v.nl.has(k)||fr>.5).sort((a,b)=>pr(a)-pr(b));if(!L.length)return;
-   [['rgba(0,0,0,.6)',4.2],['#35e0ff',2.4]].forEach(z=>{cx.strokeStyle=z[0];cx.lineWidth=z[1];cx.beginPath();let q=null;L.forEach(k=>{const x=k%NN,y=(k/NN)|0,p=P3(x,y,SIM.W.E[k]);if(q&&Math.hypot(x-q[0],y-q[1])<=2.3)cx.lineTo(p[0],p[1]);else{cx.moveTo(p[0]-.01,p[1]);cx.lineTo(p[0],p[1])}q=[x,y]});cx.stroke()})});
+   [['rgba(0,0,0,.5)',2.8],['#35e0ff',1.7]].forEach(z=>{cx.strokeStyle=z[0];cx.lineWidth=z[1]*lz;cx.beginPath();let q=null;L.forEach(k=>{const x=k%NN,y=(k/NN)|0,p=P3(x,y,SIM.W.E[k]);if(q&&Math.hypot(x-q[0],y-q[1])<=2.3)cx.lineTo(p[0],p[1]);else{cx.moveTo(p[0]-.01,p[1]);cx.lineTo(p[0],p[1])}q=[x,y]});cx.stroke()})});
   cx.restore()}
  const vsShow=u=>u.state!=='standby'&&u.state!=='enroute'&&u.state!=='lost'&&u.state!=='returning'&&u.tac!=='look'||u.t==='grader'&&u.state==='working';
  function unitVs(u){if(!vsShow(u))return'';const b=vsSync().by[u.id];if(!b)return'';const own=b.m+b.line,pc=vsPct(own,b.open);
@@ -1181,14 +1187,14 @@ function viewSim(b){
    else if(t===1&&st===2){cx.fillStyle='#0b0908';cx.fillRect(sx-3,sy-4,1,5);cx.fillRect(sx+2,sy-3,1,4)}
    else if(t===4){const dead=st===2;cx.fillStyle='rgba(0,0,0,.28)';cx.beginPath();cx.ellipse(sx+2,sy+1,6,1.8,0,0,7);cx.fill();poly([sx-4,sy-5,sx,sy-3,sx,sy+1.5,sx-4,sy-.5],dead?'#2c2623':'#f1e8d4');poly([sx,sy-3,sx+4.5,sy-5,sx+4.5,sy-.5,sx,sy+1.5],dead?'#201b19':'#d3c5aa');poly([sx-5,sy-4.6,sx-.6,sy-9.6,sx+1,sy-8.4,sx,sy-2.6],dead?'#171211':'#cf5b43');poly([sx+1,sy-8.4,sx+5.6,sy-4.8,sx,sy-2.6],dead?'#100c0b':'#9c3f2e');if(!dead){cx.fillStyle='#5a3b26';cx.fillRect(sx-2.8,sy-2.6,1.4,2.4);cx.fillStyle='#9fd0ff';cx.fillRect(sx+1.6,sy-3.6,1.6,1.4);cx.fillStyle='#6b4a3a';cx.fillRect(sx+2.2,sy-9.6,1.2,2.6)}}
    else if(t===5){cx.beginPath();cx.arc(sx,sy,TW*.32,0,7);cx.strokeStyle='#cfe8ff';cx.lineWidth=1.2;cx.stroke()}}
-  /* flames, markers and units */
+  /* ring first, so the flames always burn in front of it; then markers and units */
+  drawPerim(cx);
   burning.forEach(i=>{const x=i%NN,y=(i/NN)|0,pp=P3(x,y,E[i]),sx=pp[0],sy=pp[1];if(CF[i]===4){const gg=cx.createRadialGradient(sx,sy-2,0,sx,sy-2,5);gg.addColorStop(0,'rgba(120,120,120,.55)');gg.addColorStop(1,'rgba(120,120,120,0)');cx.fillStyle=gg;cx.beginPath();cx.arc(sx,sy-2,5,0,7);cx.fill();return}
    if(CF[i]!==4){const gl=cx.createRadialGradient(sx,sy-2,0,sx,sy-2,8);gl.addColorStop(0,'rgba(255,150,40,.32)');gl.addColorStop(1,'rgba(255,90,20,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(sx,sy-2,8,0,7);cx.fill()}
    const fh=CF[i]===4?2:3+Math.min(11,A.fl[i]*2.3),j=(Math.random()-.5)*1.6,fk=CF[i]===4;
    if(fk){cx.fillStyle='rgba(150,150,150,.5)';cx.beginPath();cx.arc(sx+j,sy-4,2.4,0,7);cx.fill()}else{{const fl=(w,hh,col,ox)=>{cx.fillStyle=col;cx.beginPath();cx.moveTo(sx-w,sy);cx.quadraticCurveTo(sx-w*1.25+ox,sy-hh*.55,sx+j*(hh/fh)+ox*.5,sy-hh);cx.quadraticCurveTo(sx+w*1.25+ox,sy-hh*.5,sx+w,sy);cx.closePath();cx.fill()};fl(3.2,fh,'#e8480c',0);fl(2.5,fh*.8,'#ff8a1c',j*.3);fl(1.5,fh*.55,'#ffd25a',j*.2);fl(.7,fh*.3,'#fff3b0',0)}
     if(burning.length<90||(i%3===0)){const nn=((i*2654435761)>>>0)%997/997;for(let k=0;k<3;k++){const ph=(pulse*.1+nn+k*.34)%1,rr=2.4+ph*8;cx.fillStyle='rgba(88,82,78,'+(.5*(1-ph)).toFixed(3)+')';cx.beginPath();cx.arc(sx+wux*ph*18+Math.sin((ph+nn)*6)*1.5,sy-fh-ph*20+wuy*ph*18,rr,0,7);cx.fill()}
      if(nn>.55){const ph=(pulse*.22+nn*3)%1;cx.fillStyle='rgba(255,'+(170+(ph*60|0))+',80,'+(1-ph).toFixed(2)+')';cx.fillRect(sx+wux*ph*26+Math.sin(ph*9+nn*9)*2,sy-fh-ph*18+wuy*ph*26,1.3,1.3)}}}});
-  drawPerim(cx);
   cx.font='bold 8px system-ui,sans-serif';cx.textAlign='center';
   W.W.forEach((w,k)=>{const pp=P3(w.x,w.y,E[w.y*NN+w.x]);const dc=minDistCells(w.x,w.y),lb='W'+(k+1)+(dc===null?'':' '+fmtM(Math.round(dc)*CSZ)),lw=cx.measureText(lb).width+5;cx.fillStyle='#0b2d57';cx.fillRect(pp[0]-lw/2,pp[1]-17,lw,9);cx.fillStyle='#cfe8ff';cx.fillText(lb,pp[0],pp[1]-10)});
   drawUnits(cx,d,E);
