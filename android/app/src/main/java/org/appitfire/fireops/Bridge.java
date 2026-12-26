@@ -7,6 +7,9 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONArray;
@@ -124,6 +127,25 @@ public class Bridge {
     /** Tells the web app that this shell can open a file picker. */
     @JavascriptInterface
     public boolean canPickFiles() { return true; }
+
+    /** Hides or shows the phone's status and navigation bars, for the simulator's full screen. */
+    @JavascriptInterface
+    @SuppressWarnings("deprecation")
+    public void immersive(final boolean on) {
+        a.runOnUiThread(() -> {
+            Window w = a.getWindow();
+            if (Build.VERSION.SDK_INT >= 28) {
+                WindowManager.LayoutParams lp = w.getAttributes();
+                lp.layoutInDisplayCutoutMode = on
+                        ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                        : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+                w.setAttributes(lp);
+            }
+            w.getDecorView().setSystemUiVisibility(on
+                    ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    : View.SYSTEM_UI_FLAG_VISIBLE);
+        });
+    }
 
     @JavascriptInterface
     public void checkUpdate() { Updater.check(a, true); }
